@@ -18,7 +18,15 @@ Example response:
 
 ### `GET /api/config`
 
-Returns safe client-visible configuration, such as supported classes or maximum upload size. Never return secrets, filesystem paths, or private server configuration.
+Returns safe client-visible configuration, such as maximum upload size, frame limits, and supported video extensions. Never return secrets, filesystem paths, or private server configuration.
+
+### `POST /api/media/validate-frame`
+
+Phase 2 endpoint that validates a base64 JPEG frame (`sequence`, `timestamp_ms`, `encoding`, `data`) and decodes it into a BGR NumPy array in memory without storing it on disk.
+
+### `POST /api/media/validate-video`
+
+Phase 2 endpoint that streams a multipart video upload to temporary storage in chunks, enforces `MAX_UPLOAD_MB` while receiving data, verifies multi-frame decoding with OpenCV, and deletes the temporary file immediately after validation.
 
 ### `POST /api/video/jobs`
 

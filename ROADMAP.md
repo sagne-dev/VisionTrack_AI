@@ -30,13 +30,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 2 — Video input and frame handling
 
-- [ ] Implement browser camera permission flow.
-- [ ] Implement explicit start/stop camera controls.
-- [ ] Capture frames in the browser.
-- [ ] Convert frames to JPEG or another agreed transport format.
-- [ ] Implement backend frame decoding and validation.
-- [ ] Implement uploaded-video validation.
-- [ ] Add frame-size and upload limits.
+- [x] Implement browser camera permission flow.
+- [x] Implement explicit start/stop camera controls.
+- [x] Capture frames in the browser.
+- [x] Convert frames to JPEG or another agreed transport format.
+- [x] Implement backend frame decoding and validation.
+- [x] Implement uploaded-video validation.
+- [x] Add frame-size and upload limits.
 
 **Exit criteria:** backend receives valid frames and can read an allowed uploaded video.
 

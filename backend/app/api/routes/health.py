@@ -30,5 +30,7 @@ def get_public_config(settings: Settings = Depends(get_settings)) -> PublicConfi
         max_upload_mb=settings.max_upload_mb,
         max_video_seconds=settings.max_video_seconds,
         max_video_frames=settings.max_video_frames,
+        max_frame_bytes=settings.max_frame_bytes,
+        max_live_fps=settings.max_live_fps,
         supported_video_extensions=SUPPORTED_VIDEO_EXTENSIONS,
     )

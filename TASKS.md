@@ -13,7 +13,7 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Frontend health indicator implemented
 
 ## Computer vision
-- [ ] OpenCV frame decoding
+- [x] OpenCV frame decoding
 - [ ] YOLO model loading
 - [ ] Detection result schema
 - [ ] Confidence threshold
@@ -33,25 +33,25 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [ ] Tracking limitations documented
 
 ## Live mode
-- [ ] Browser camera permission
-- [ ] Start/stop controls
-- [ ] Frame capture
+- [x] Browser camera permission
+- [x] Start/stop controls
+- [x] Frame capture
 - [ ] WebSocket connection
-- [ ] Frame validation
+- [x] Frame validation
 - [ ] Annotated frame response
 - [ ] FPS and inference time
 - [ ] Disconnect cleanup
 - [ ] Reconnect/error handling
 
 ## Uploaded video mode
-- [ ] File picker
-- [ ] File validation
+- [x] File picker
+- [x] File validation
 - [ ] Upload endpoint
 - [ ] Processing job state
 - [ ] Progress reporting
 - [ ] Annotated video output
 - [ ] Download endpoint
-- [ ] Temporary-file cleanup
+- [x] Temporary-file cleanup
 
 ## Dashboard
 - [ ] Responsive layout

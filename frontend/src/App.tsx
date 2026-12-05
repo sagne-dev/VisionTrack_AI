@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Header } from './components/Header';
+import { LiveCameraWorkspace } from './components/LiveCameraWorkspace';
 import { OverviewPanel } from './components/OverviewPanel';
-import { PlannedWorkspaceNotice } from './components/PlannedWorkspaceNotice';
+import { VideoUploadWorkspace } from './components/VideoUploadWorkspace';
 import { useBackendHealth } from './hooks/useBackendHealth';
 import type { WorkspaceTab } from './types/system';
 
@@ -25,21 +26,9 @@ export function App() {
           <OverviewPanel healthState={healthState} onNavigate={setActiveTab} />
         )}
 
-        {activeTab === 'live' && (
-          <PlannedWorkspaceNotice
-            title="Live Webcam Workspace"
-            description="Browser camera permission, frame capture, WebSocket streaming, and real-time Deep SORT annotations will be implemented in Phases 2–5."
-            targetPhase="Phases 2–5"
-          />
-        )}
+        {activeTab === 'live' && <LiveCameraWorkspace config={healthState.config} />}
 
-        {activeTab === 'upload' && (
-          <PlannedWorkspaceNotice
-            title="Video Upload Workspace"
-            description="Multipart video upload validation, sequential YOLO + Deep SORT processing, progress tracking, and annotated video export will be implemented in Phases 2–6."
-            targetPhase="Phases 2–6"
-          />
-        )}
+        {activeTab === 'upload' && <VideoUploadWorkspace config={healthState.config} />}
       </main>
     </div>
   );

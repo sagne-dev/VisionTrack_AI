@@ -21,4 +21,6 @@ class PublicConfigResponse(BaseModel):
     max_upload_mb: int
     max_video_seconds: int
     max_video_frames: int
+    max_frame_bytes: int
+    max_live_fps: int
     supported_video_extensions: list[str]

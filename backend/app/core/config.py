@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=100, ge=1, le=2048)
     max_video_seconds: int = Field(default=300, ge=1, le=3600)
     max_video_frames: int = Field(default=9000, ge=1, le=216000)
+    upload_chunk_bytes: int = Field(default=1_048_576, ge=65536, le=8_388_608)
+
+    # Live frame limits
+    max_frame_bytes: int = Field(default=1_048_576, ge=1024, le=10_485_760)
+    max_frame_width: int = Field(default=1920, ge=64, le=3840)
+    max_frame_height: int = Field(default=1080, ge=64, le=2160)
+    max_live_fps: int = Field(default=15, ge=1, le=60)
 
     # CORS & storage
     frontend_origins: str = "http://localhost:5173"
@@ -48,6 +55,19 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         """Return parsed list of allowed CORS origins."""
         return [item.strip() for item in self.frontend_origins.split(",") if item.strip()]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        """Return maximum upload size in bytes."""
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def resolved_temp_media_dir(self) -> Path:
+        """Return resolved Path for temporary media storage."""
+        path = Path(self.temp_media_dir)
+        if not path.is_absolute():
+            path = (REPO_ROOT / path).resolve()
+        return path
 
 
 @lru_cache
