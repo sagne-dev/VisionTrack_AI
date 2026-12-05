@@ -3,14 +3,14 @@
 Use this as the implementation tracker. Check an item only after it has been implemented and tested.
 
 ## Project foundation
-- [ ] Repository initialized
-- [ ] Frontend scaffolded
-- [ ] Backend scaffolded
-- [ ] Python virtual environment created
-- [ ] Dependency versions recorded
-- [ ] Environment example added
-- [ ] Health endpoint implemented
-- [ ] Frontend health indicator implemented
+- [x] Repository initialized
+- [x] Frontend scaffolded
+- [x] Backend scaffolded
+- [x] Python virtual environment created
+- [x] Dependency versions recorded
+- [x] Environment example added
+- [x] Health endpoint implemented
+- [x] Frontend health indicator implemented
 
 ## Computer vision
 - [ ] OpenCV frame decoding

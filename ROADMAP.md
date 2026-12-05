@@ -17,14 +17,14 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 1 — Repository and environment
 
-- [ ] Create frontend and backend folders.
-- [ ] Initialize React + TypeScript + Vite.
-- [ ] Initialize FastAPI application.
-- [ ] Create Python virtual environment.
-- [ ] Install dependencies and record tested versions.
-- [ ] Add `.gitignore` and `.env.example`.
-- [ ] Add health endpoint.
-- [ ] Add basic frontend-to-backend health check.
+- [x] Create frontend and backend folders.
+- [x] Initialize React + TypeScript + Vite.
+- [x] Initialize FastAPI application.
+- [x] Create Python virtual environment.
+- [x] Install dependencies and record tested versions.
+- [x] Add `.gitignore` and `.env.example`.
+- [x] Add health endpoint.
+- [x] Add basic frontend-to-backend health check.
 
 **Exit criteria:** frontend and backend run independently; health check succeeds.
 

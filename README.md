@@ -82,14 +82,25 @@ visiontrack-ai/
 
 ## Getting started
 
-The exact commands should be documented and verified during Phase 1. At a high level:
+Verified local setup (Phase 1 — foundation and health check; live webcam and video upload pipelines are planned for Phases 2–6):
 
-1. Create a Python virtual environment in `backend/`.
-2. Install backend dependencies from `backend/requirements.txt`.
-3. Install frontend dependencies from `frontend/package.json`.
-4. Configure environment variables using `.env.example`.
-5. Start FastAPI and the Vite development server in separate terminals.
-6. Open the local frontend URL and explicitly grant webcam permission when using live mode.
+1. **Backend setup (PowerShell):**
+   ```powershell
+   cd backend
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+   ```
+2. **Frontend setup (in a separate terminal):**
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. **Run tests:**
+   - Backend: `backend\.venv\Scripts\python.exe -m pytest -v backend\tests`
+   - Frontend: `npm --prefix frontend test` and `npm --prefix frontend run build`
+4. Open `http://localhost:5173` to verify the frontend health indicator connects to `GET /api/health` and `GET /api/config`.
 
 ## Privacy and safety
 
