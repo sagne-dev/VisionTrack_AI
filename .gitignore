@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Model weights and generated media
+*.pt
+*.onnx
+*.engine
+models/*
+!models/.gitkeep
+videos/*
+!videos/.gitkeep
+output/*
+!output/.gitkeep
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
