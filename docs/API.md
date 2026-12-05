@@ -28,6 +28,10 @@ Phase 2 endpoint that validates a base64 JPEG frame (`sequence`, `timestamp_ms`,
 
 Phase 2 endpoint that streams a multipart video upload to temporary storage in chunks, enforces `MAX_UPLOAD_MB` while receiving data, verifies multi-frame decoding with OpenCV, and deletes the temporary file immediately after validation.
 
+### `POST /api/detect/frame`
+
+Phase 3 endpoint that decodes a base64 JPEG frame, runs `DetectionService` (YOLO inference in a worker thread), applies optional `confidence_threshold` and `class_filter`, and returns normalized detections (`class_id`, `class_name`, `confidence`, `bbox` in absolute top-left pixel coordinates), `class_counts`, `inference_ms`, and an optional annotated JPEG frame.
+
 ### `POST /api/video/jobs`
 
 Creates a video-processing job using multipart form upload.

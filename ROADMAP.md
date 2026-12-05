@@ -42,13 +42,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 3 — YOLO detection
 
-- [ ] Select a small pretrained YOLO checkpoint compatible with the installed Ultralytics version.
-- [ ] Load model once at application startup or through a managed model service.
-- [ ] Implement detector service independent of API routes.
-- [ ] Return class name, class ID, confidence, and bounding-box coordinates.
-- [ ] Add configurable confidence threshold.
-- [ ] Add class filtering.
-- [ ] Add unit tests using controlled sample images.
+- [x] Select a small pretrained YOLO checkpoint compatible with the installed Ultralytics version.
+- [x] Load model once at application startup or through a managed model service.
+- [x] Implement detector service independent of API routes.
+- [x] Return class name, class ID, confidence, and bounding-box coordinates.
+- [x] Add configurable confidence threshold.
+- [x] Add class filtering.
+- [x] Add unit tests using controlled sample images.
 
 **Exit criteria:** valid detections are returned and visualized on test images.
 

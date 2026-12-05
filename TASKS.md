@@ -14,13 +14,13 @@ Use this as the implementation tracker. Check an item only after it has been imp
 
 ## Computer vision
 - [x] OpenCV frame decoding
-- [ ] YOLO model loading
-- [ ] Detection result schema
-- [ ] Confidence threshold
-- [ ] Class filtering
-- [ ] Bounding-box coordinate conversion
-- [ ] Annotation renderer
-- [ ] Detector unit tests
+- [x] YOLO model loading
+- [x] Detection result schema
+- [x] Confidence threshold
+- [x] Class filtering
+- [x] Bounding-box coordinate conversion
+- [x] Annotation renderer
+- [x] Detector unit tests
 
 ## Tracking
 - [ ] Deep SORT integration

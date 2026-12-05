@@ -4,13 +4,13 @@ Complete this document with the exact model used by the implementation.
 
 ## Model identity
 
-- Model family: YOLO
-- Exact model/checkpoint: **To be recorded**
-- Model source: **To be recorded**
-- Model version: **To be recorded**
-- Framework and version: **To be recorded**
-- Model license: **Verify and record before redistribution**
-- Checkpoint file: configured path; do not commit large weights unless licensing and repository policy allow it.
+- Model family: YOLO (Ultralytics YOLO11)
+- Exact model/checkpoint: `yolo11n.pt` (configurable via `MODEL_PATH`)
+- Model source: Ultralytics pretrained COCO checkpoint (80 COCO object classes; does not recognize arbitrary custom classes)
+- Model version: YOLO11n (`ultralytics==8.4.227`)
+- Framework and version: PyTorch `2.15.0+cpu` (`torchvision==0.29.2`)
+- Model license: Ultralytics AGPL-3.0 / Enterprise — verify before commercial redistribution
+- Checkpoint file: configured path (`MODEL_PATH`); weights are gitignored and not committed to the repository.
 
 ## Intended use
 

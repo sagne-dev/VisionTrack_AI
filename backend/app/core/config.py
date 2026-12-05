@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # Model & inference settings (kept private on the backend)
     model_path: str = "yolo11n.pt"
+    yolo_imgsz: int = Field(default=640, ge=160, le=1280)
     confidence_threshold: float = Field(default=0.50, ge=0.05, le=0.95)
 
     # Upload & processing limits
