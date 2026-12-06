@@ -69,14 +69,14 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Accessible controls
 
 ## Quality
-- [ ] Backend tests
-- [ ] Frontend tests
-- [ ] WebSocket tests
-- [ ] Upload security tests
-- [ ] Session isolation tests
-- [ ] CPU benchmark
+- [x] Backend tests
+- [x] Frontend tests
+- [x] WebSocket tests
+- [x] Upload security tests
+- [x] Session isolation tests
+- [x] CPU benchmark
 - [ ] README verified from a clean setup
-- [ ] No secrets committed
+- [x] No secrets committed
 - [ ] Demo video recorded
 - [ ] GitHub repository ready
 - [ ] CodeAlpha submission completed

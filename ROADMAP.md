@@ -115,14 +115,14 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 9 — Testing and optimization
 
-- [ ] Run backend unit and API tests.
-- [ ] Run frontend component tests.
-- [ ] Test WebSocket lifecycle.
-- [ ] Test session isolation.
-- [ ] Test resource cleanup.
-- [ ] Benchmark CPU inference.
-- [ ] Profile frame transfer, inference, tracking, and rendering separately.
-- [ ] Optimize only after measuring bottlenecks.
+- [x] Run backend unit and API tests.
+- [x] Run frontend component tests.
+- [x] Test WebSocket lifecycle.
+- [x] Test session isolation.
+- [x] Test resource cleanup.
+- [x] Benchmark CPU inference.
+- [x] Profile frame transfer, inference, tracking, and rendering separately.
+- [x] Optimize only after measuring bottlenecks.
 
 **Exit criteria:** documented tests pass and known limitations are recorded.
 

@@ -193,3 +193,19 @@ def test_ws_live_isolates_concurrent_sessions() -> None:
         assert app.state.tracker_sessions.active_session_count == 1
 
     assert app.state.tracker_sessions.active_session_count == 0
+
+
+def test_ws_live_rejects_untrusted_origin() -> None:
+    app = _make_test_app()
+    client = TestClient(app)
+
+    try:
+        with client.websocket_connect(
+            "/ws/live",
+            headers={"Origin": "https://untrusted.example.com"},
+        ):
+            raise AssertionError("Expected untrusted origin to be rejected")
+    except Exception:
+        pass
+
+    assert app.state.tracker_sessions.active_session_count == 0

@@ -67,3 +67,24 @@ Test:
 ## Reporting
 
 For each test run, record the command, date, environment, pass/fail result, and relevant output. Never report tests as passing unless they were run.
+
+### Recorded Test & CPU Benchmark Run (2026-12-06)
+
+- **Environment:** Windows 11 (64-bit), CPU-only (`cuda: False`), Python `3.13.12`, `torch==2.15.0+cpu`, `ultralytics==8.4.227`, `deep-sort-realtime==1.3.2`, `opencv-python==5.1.0.95`, Node `v24.18.1`.
+- **Backend unit/API/WS suite:** `backend\.venv\Scripts\python.exe -m pytest -v -m "not integration" tests` → **26 passed, 1 deselected** (`4.40s`).
+- **Backend real-model integration test:** `backend\.venv\Scripts\python.exe -m pytest -v -m integration tests` → **1 passed, 26 deselected** (`11.97s`).
+- **Frontend lint/tests/build:** `npm run lint` (`0 errors, 5 warnings`), `npm test` (**6 passed** in `3.20s`), `npm run build` (**passed** in `1.68s`).
+- **CPU pipeline benchmark (`scripts/benchmark_cpu.py`, 640×480 JPEG, 15 frames, `embedder=None`):**
+  - `YOLO_IMGSZ=640`: Decode `2.55 ms` · YOLO `187.48 ms` · Deep SORT `0.10 ms` · Render+Encode `2.35 ms` · Total `192.48 ms` (**~5.20 FPS**).
+  - `YOLO_IMGSZ=320`: Decode `1.99 ms` · YOLO `75.04 ms` · Deep SORT `0.10 ms` · Render+Encode `2.30 ms` · Total `79.42 ms` (**~12.59 FPS**).
+- **Bottleneck & Optimization:** YOLO CPU inference accounts for >94% of total per-frame latency. Reducing `YOLO_IMGSZ` from `640` to `320` more than doubles CPU throughput (`5.20` → `12.59` FPS), and the single-slot bounded WebSocket queue (`maxsize=1`) prevents latency buildup under CPU load.
+
+### Verified Test & CPU Benchmark Record (2026-12-06)
+
+- **Environment:** Windows 11 (64-bit), Intel64 Family 6 Model 142 Stepping 12 (CPU-only, no CUDA), Python `3.13.12`, PyTorch `2.15.0+cpu`, Ultralytics `8.4.227`, `deep-sort-realtime==1.3.2`, OpenCV `5.1.0.95`, Node `v24.18.1`.
+- **Backend unit/API/WebSocket suite:** `backend\.venv\Scripts\python.exe -m pytest -v -m "not integration" tests` → **26 passed, 1 deselected** (`4.40s`).
+- **Frontend tests & build:** `npm run lint` (0 errors, 5 React Compiler warnings), `npm test` (6 passed), `npm run build` (passed).
+- **CPU stage benchmark (`scripts/benchmark_cpu.py`, `yolo11n.pt`, 640×480 JPEG, `n=15`, `embedder=None`):**
+  - `imgsz=640`: Decode `2.55 ms`, YOLO inference `187.48 ms`, Deep SORT `0.10 ms`, Render+Encode `2.35 ms`, Total `192.48 ms` (**5.20 FPS**).
+  - `imgsz=320`: Decode `1.99 ms`, YOLO inference `75.04 ms`, Deep SORT `0.10 ms`, Render+Encode `2.30 ms`, Total `79.42 ms` (**12.59 FPS**).
+- **Bottleneck & limitation:** YOLO CPU inference accounts for >94% of total per-frame latency. Reducing `YOLO_IMGSZ` from `640` to `320` increases single-stream CPU throughput from 5.20 FPS to 12.59 FPS. Live WebSocket mode uses a single-slot bounded queue (`maxsize=1`) to drop stale frames rather than accumulating latency.
