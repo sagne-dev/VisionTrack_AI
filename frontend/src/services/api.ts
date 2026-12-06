@@ -3,6 +3,8 @@ import type {
   FrameValidationResponse,
   HealthResponse,
   PublicConfigResponse,
+  VideoJobCreateResponse,
+  VideoJobStatusResponse,
   VideoValidationResponse,
 } from '../types/system';
 
@@ -113,4 +115,42 @@ export async function validateVideo(
     signal,
   });
   return parseJsonOrThrow<VideoValidationResponse>(response);
+}
+
+export async function createVideoJob(
+  file: File,
+  options?: { confidenceThreshold?: number; classFilter?: string },
+  signal?: AbortSignal,
+): Promise<VideoJobCreateResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (options?.confidenceThreshold !== undefined) {
+    formData.append('confidence_threshold', String(options.confidenceThreshold));
+  }
+  if (options?.classFilter && options.classFilter.trim().length > 0) {
+    formData.append('class_filter', options.classFilter.trim());
+  }
+
+  const response = await fetch(`${getApiBaseUrl()}/api/video/jobs`, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body: formData,
+    signal,
+  });
+  return parseJsonOrThrow<VideoJobCreateResponse>(response);
+}
+
+export function getVideoJobStatus(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<VideoJobStatusResponse> {
+  return fetchJson<VideoJobStatusResponse>(
+    `/api/video/jobs/${encodeURIComponent(jobId)}`,
+    signal,
+  );
+}
+
+export function getVideoJobDownloadUrl(jobId: string, token: string): string {
+  const params = new URLSearchParams({ token });
+  return `${getApiBaseUrl()}/api/video/jobs/${encodeURIComponent(jobId)}/download?${params.toString()}`;
 }

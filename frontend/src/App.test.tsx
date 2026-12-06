@@ -34,21 +34,42 @@ function stubHealthyBackend() {
         }),
       );
     }
-    if (url.endsWith('/api/media/validate-video')) {
+    if (url.endsWith('/api/video/jobs')) {
       return Promise.resolve(
         new Response(
           JSON.stringify({
-            valid: true,
+            job_id: 'job-123',
+            status: 'queued',
+            download_token: 'tok-abc',
             filename: 'clip.mp4',
-            size_bytes: 2048,
-            width: 320,
-            height: 240,
-            fps: 30,
-            fps_reliable: true,
-            frame_count: 60,
-            sampled_frames: 10,
-            duration_seconds: 2.0,
-            temp_cleaned: true,
+          }),
+          { status: 202, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+    if (url.endsWith('/api/video/jobs/job-123')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            job_id: 'job-123',
+            status: 'completed',
+            progress: 100,
+            filename: 'clip.mp4',
+            error_code: null,
+            error_message: null,
+            download_ready: true,
+            expires_at: null,
+            summary: {
+              processed_frames: 10,
+              total_frames: 10,
+              cumulative_unique_tracks: 2,
+              class_counts: { person: 2 },
+              avg_inference_ms: 28.5,
+              avg_tracking_ms: 2.1,
+              width: 320,
+              height: 240,
+              fps: 30,
+            },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -118,13 +139,13 @@ describe('App Phase 1 & 2 workflows', () => {
     });
   });
 
-  it('validates uploaded video extension client-side and displays server metadata on valid upload', async () => {
+  it('validates uploaded video extension client-side and completes processing job with download link', async () => {
     vi.stubGlobal('fetch', stubHealthyBackend());
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Video Upload/i }));
 
-    const fileInput = screen.getByLabelText(/Select a video file to validate/i);
+    const fileInput = screen.getByLabelText(/Select a video file to process/i);
 
     const badFile = new File(['abc'], 'malware.exe', { type: 'application/octet-stream' });
     fireEvent.change(fileInput, { target: { files: [badFile] } });
@@ -133,12 +154,12 @@ describe('App Phase 1 & 2 workflows', () => {
     const goodFile = new File(['video-bytes'], 'clip.mp4', { type: 'video/mp4' });
     fireEvent.change(fileInput, { target: { files: [goodFile] } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Validate Video/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Process Video/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Verified \(10 frames\)/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Download Annotated Video/i })).toBeInTheDocument();
     });
-    expect(screen.getByText('320 × 240')).toBeInTheDocument();
+    expect(screen.getByText(/10 \/ 10/)).toBeInTheDocument();
   });
 
   it('connects to live WebSocket and renders annotated frame and metrics when camera is active', async () => {

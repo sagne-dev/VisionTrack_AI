@@ -46,11 +46,11 @@ Use this as the implementation tracker. Check an item only after it has been imp
 ## Uploaded video mode
 - [x] File picker
 - [x] File validation
-- [ ] Upload endpoint
-- [ ] Processing job state
-- [ ] Progress reporting
-- [ ] Annotated video output
-- [ ] Download endpoint
+- [x] Upload endpoint
+- [x] Processing job state
+- [x] Progress reporting
+- [x] Annotated video output
+- [x] Download endpoint
 - [x] Temporary-file cleanup
 
 ## Dashboard

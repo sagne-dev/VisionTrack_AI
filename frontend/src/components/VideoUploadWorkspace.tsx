@@ -1,7 +1,22 @@
-import { useState, type ChangeEvent } from 'react';
-import { AlertCircle, CheckCircle2, FileVideo, Loader2, Upload } from 'lucide-react';
-import { validateVideo } from '../services/api';
-import type { PublicConfigResponse, VideoValidationResponse } from '../types/system';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileVideo,
+  Loader2,
+  Play,
+  Upload,
+} from 'lucide-react';
+import {
+  createVideoJob,
+  getVideoJobDownloadUrl,
+  getVideoJobStatus,
+} from '../services/api';
+import type {
+  PublicConfigResponse,
+  VideoJobStatusResponse,
+} from '../types/system';
 
 interface VideoUploadWorkspaceProps {
   config: PublicConfigResponse | null;
@@ -14,13 +29,21 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
   const maxUploadMb = config?.max_upload_mb ?? 100;
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isValidating, setIsValidating] = useState(false);
-  const [validationResult, setValidationResult] = useState<VideoValidationResponse | null>(null);
+  const [confidence, setConfidence] = useState<number>(
+    config?.default_confidence_threshold ?? 0.5,
+  );
+  const [classFilter, setClassFilter] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [downloadToken, setDownloadToken] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<VideoJobStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
-    setValidationResult(null);
+    setJobId(null);
+    setDownloadToken(null);
+    setJobStatus(null);
     setError(null);
 
     if (!file) {
@@ -46,33 +69,96 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
     setSelectedFile(file);
   };
 
-  const handleValidateUpload = async () => {
+  const handleProcessVideo = async () => {
     if (!selectedFile) {
       return;
     }
 
-    setIsValidating(true);
+    setIsSubmitting(true);
     setError(null);
-    setValidationResult(null);
+    setJobStatus(null);
 
     try {
-      const result = await validateVideo(selectedFile);
-      setValidationResult(result);
+      const created = await createVideoJob(selectedFile, {
+        confidenceThreshold: confidence,
+        classFilter,
+      });
+      setJobId(created.job_id);
+      setDownloadToken(created.download_token);
+      setJobStatus({
+        job_id: created.job_id,
+        status: created.status,
+        progress: 0,
+        filename: created.filename,
+        error_code: null,
+        error_message: null,
+        summary: null,
+        download_ready: false,
+        expires_at: null,
+      });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Video validation failed.');
+      setError(err instanceof Error ? err.message : 'Unable to start video job.');
     } finally {
-      setIsValidating(false);
+      setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (!jobId) {
+      return;
+    }
+    if (jobStatus?.status === 'completed' || jobStatus?.status === 'failed') {
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    const poll = async () => {
+      try {
+        const latest = await getVideoJobStatus(jobId, controller.signal);
+        if (!active) {
+          return;
+        }
+        setJobStatus(latest);
+        if (latest.status === 'failed') {
+          setError(latest.error_message ?? 'Video processing failed.');
+        }
+      } catch (err: unknown) {
+        if (!controller.signal.aborted && active) {
+          setError(err instanceof Error ? err.message : 'Failed to poll job status.');
+        }
+      }
+    };
+
+    void poll();
+    const intervalId = window.setInterval(() => {
+      void poll();
+    }, 750);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
+  }, [jobId, jobStatus?.status]);
+
+  const isRunning =
+    isSubmitting || jobStatus?.status === 'queued' || jobStatus?.status === 'processing';
+  const summary = jobStatus?.summary;
+  const downloadUrl =
+    jobId && downloadToken && jobStatus?.download_ready
+      ? getVideoJobDownloadUrl(jobId, downloadToken)
+      : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/60 p-6 lg:col-span-2">
         <div>
-          <h2 className="text-lg font-semibold text-white">Uploaded Video Validation</h2>
+          <h2 className="text-lg font-semibold text-white">Uploaded Video Processing</h2>
           <p className="mt-1 text-xs text-slate-400">
-            Phase 2 streams uploads in chunks, verifies real frame decoding with OpenCV, and
-            deletes temporary files immediately after validation.
+            Processes frames sequentially with YOLO + isolated Deep SORT tracking, generates an
+            annotated MP4 output, and removes temporary files after retention expiry.
           </p>
         </div>
 
@@ -82,7 +168,7 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
         >
           <Upload className="h-8 w-8 text-cyan-400" aria-hidden="true" />
           <span className="mt-3 text-sm font-medium text-white">
-            {selectedFile ? selectedFile.name : 'Select a video file to validate'}
+            {selectedFile ? selectedFile.name : 'Select a video file to process'}
           </span>
           <span className="mt-1 text-xs text-slate-400">
             Supported: {allowedExtensions.join(', ')} · Max {maxUploadMb} MB
@@ -95,6 +181,41 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
             className="sr-only"
           />
         </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="upload-confidence-slider" className="text-slate-300">
+                Confidence Threshold
+              </label>
+              <span className="font-mono text-cyan-300">{confidence.toFixed(2)}</span>
+            </div>
+            <input
+              id="upload-confidence-slider"
+              type="range"
+              min={0.05}
+              max={0.95}
+              step={0.05}
+              value={confidence}
+              onChange={(e) => setConfidence(Number(e.target.value))}
+              className="mt-2 w-full accent-cyan-400"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="upload-class-filter" className="block text-xs text-slate-300">
+              Class Filter (comma-separated, optional)
+            </label>
+            <input
+              id="upload-class-filter"
+              type="text"
+              value={classFilter}
+              onChange={(e) => setClassFilter(e.target.value)}
+              placeholder="e.g. person, car"
+              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+        </div>
 
         {selectedFile && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-4">
@@ -110,13 +231,40 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
 
             <button
               type="button"
-              onClick={() => void handleValidateUpload()}
-              disabled={isValidating}
+              onClick={() => void handleProcessVideo()}
+              disabled={isRunning}
               className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
-              {isValidating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>{isValidating ? 'Validating...' : 'Validate Video'}</span>
+              {isRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{isRunning ? 'Processing...' : 'Process Video'}</span>
             </button>
+          </div>
+        )}
+
+        {jobStatus && (
+          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium capitalize text-slate-200">
+                Status: {jobStatus.status}
+              </span>
+              <span className="font-mono text-cyan-300">{jobStatus.progress}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={jobStatus.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
+            >
+              <div
+                className="h-full bg-cyan-400 transition-all"
+                style={{ width: `${jobStatus.progress}%` }}
+              />
+            </div>
           </div>
         )}
 
@@ -132,53 +280,72 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
       </section>
 
       <aside className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <h3 className="text-sm font-semibold text-white">Decoded Media Metadata</h3>
+        <h3 className="text-sm font-semibold text-white">Processing Summary</h3>
 
-        {validationResult ? (
-          <dl className="space-y-3 text-xs">
-            <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <dt className="flex items-center gap-1.5 text-slate-400">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Decoding</span>
-              </dt>
-              <dd className="font-medium text-emerald-300">
-                Verified ({validationResult.sampled_frames} frames)
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-slate-800/70 pb-2">
-              <dt className="text-slate-400">Resolution</dt>
-              <dd className="font-mono text-slate-200">
-                {validationResult.width} × {validationResult.height}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-slate-800/70 pb-2">
-              <dt className="text-slate-400">FPS</dt>
-              <dd className="font-mono text-slate-200">
-                {validationResult.fps !== null
-                  ? `${validationResult.fps}${validationResult.fps_reliable ? '' : ' (unreliable)'}`
-                  : 'Unavailable'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-slate-800/70 pb-2">
-              <dt className="text-slate-400">Frames / Duration</dt>
-              <dd className="font-mono text-slate-200">
-                {validationResult.frame_count ?? 'Unknown'} /{' '}
-                {validationResult.duration_seconds !== null
-                  ? `${validationResult.duration_seconds}s`
-                  : 'Unknown'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-slate-400">Temp File Cleaned</dt>
-              <dd className="font-mono text-emerald-300">
-                {validationResult.temp_cleaned ? 'Yes' : 'No'}
-              </dd>
-            </div>
-          </dl>
+        {summary ? (
+          <div className="space-y-4">
+            <dl className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                <dt className="flex items-center gap-1.5 text-slate-400">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <span>Frames Processed</span>
+                </dt>
+                <dd className="font-mono text-emerald-300">
+                  {summary.processed_frames}
+                  {summary.total_frames ? ` / ${summary.total_frames}` : ''}
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
+                <dt className="text-slate-400">Resolution / FPS</dt>
+                <dd className="font-mono text-slate-200">
+                  {summary.width} × {summary.height} · {summary.fps} fps
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
+                <dt className="text-slate-400">Unique Tracks</dt>
+                <dd className="font-mono text-slate-200">{summary.cumulative_unique_tracks}</dd>
+              </div>
+              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
+                <dt className="text-slate-400">Avg Inference</dt>
+                <dd className="font-mono text-slate-200">{summary.avg_inference_ms} ms</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-400">Avg Tracking</dt>
+                <dd className="font-mono text-slate-200">{summary.avg_tracking_ms} ms</dd>
+              </div>
+            </dl>
+
+            {Object.keys(summary.class_counts).length > 0 && (
+              <div>
+                <h4 className="text-xs font-medium text-slate-300">Tracked Objects by Class</h4>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {Object.entries(summary.class_counts).map(([clsName, count]) => (
+                    <li
+                      key={clsName}
+                      className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                    >
+                      {clsName}: <span className="font-mono text-cyan-300">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {downloadUrl && (
+              <a
+                href={downloadUrl}
+                download
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Download Annotated Video</span>
+              </a>
+            )}
+          </div>
         ) : (
           <p className="text-xs text-slate-500">
-            Select a supported video file and click Validate Video to inspect decoded stream
-            properties.
+            Select a supported video file and click Process Video to run sequential detection,
+            Deep SORT tracking, and annotated MP4 export.
           </p>
         )}
       </aside>

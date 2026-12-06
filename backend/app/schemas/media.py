@@ -8,6 +8,10 @@ ErrorCode = Literal[
     "FRAME_TOO_LARGE",
     "UNSUPPORTED_VIDEO",
     "UPLOAD_TOO_LARGE",
+    "JOB_NOT_FOUND",
+    "JOB_NOT_READY",
+    "UNAUTHORIZED",
+    "PROCESSING_FAILED",
 ]
 
 

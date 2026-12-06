@@ -93,6 +93,39 @@ export type WsConnectionStatus =
   | 'reconnecting'
   | 'error';
 
+export type VideoJobStatus = 'queued' | 'processing' | 'completed' | 'failed';
+
+export interface VideoJobCreateResponse {
+  job_id: string;
+  status: VideoJobStatus;
+  download_token: string;
+  filename: string;
+}
+
+export interface VideoJobSummary {
+  processed_frames: number;
+  total_frames: number | null;
+  cumulative_unique_tracks: number;
+  class_counts: Record<string, number>;
+  avg_inference_ms: number;
+  avg_tracking_ms: number;
+  width: number;
+  height: number;
+  fps: number;
+}
+
+export interface VideoJobStatusResponse {
+  job_id: string;
+  status: VideoJobStatus;
+  progress: number;
+  filename: string;
+  error_code: string | null;
+  error_message: string | null;
+  summary: VideoJobSummary | null;
+  download_ready: boolean;
+  expires_at: string | null;
+}
+
 export type ConnectionStatus = 'loading' | 'connected' | 'error';
 
 export type WorkspaceTab = 'overview' | 'live' | 'upload';

@@ -34,42 +34,15 @@ Phase 3 endpoint that decodes a base64 JPEG frame, runs `DetectionService` (YOLO
 
 ### `POST /api/video/jobs`
 
-Creates a video-processing job using multipart form upload.
-
-Expected behavior:
-- Validate file size and media decoding.
-- Enforce configured duration/frame limits.
-- Create an isolated tracker for the job.
-- Return a job identifier.
-
-Example response:
-
-```json
-{
-  "job_id": "generated-job-id",
-  "status": "queued"
-}
-```
+Creates a video-processing job using multipart form upload (`file`, optional `confidence_threshold`, optional comma-separated `class_filter`). Streams the upload to disk in chunks, validates media decoding, creates an isolated Deep SORT tracker for the job, queues sequential processing, and returns `202 Accepted` with `job_id`, `status: "queued"`, `download_token`, and `filename`.
 
 ### `GET /api/video/jobs/{job_id}`
 
-Returns status and progress.
-
-Example response:
-
-```json
-{
-  "job_id": "generated-job-id",
-  "status": "processing",
-  "progress": 35
-}
-```
-
-Progress is an estimate based on processed frames and total frames when total frame count is reliable.
+Returns current `status` (`queued`, `processing`, `completed`, `failed`), `progress` (`0`–`100`), `download_ready`, `expires_at`, and `summary` (frames processed, unique tracks, class counts, average inference/tracking latency) when complete.
 
 ### `GET /api/video/jobs/{job_id}/download`
 
-Returns the completed annotated video only when the job is complete and the requester is authorized to access it.
+Returns the completed annotated `.mp4` (`mp4v` codec) only when `status == "completed"` and the caller supplies the matching `download_token` (via `?token=` query parameter or `X-Job-Token` header). Returns `403 UNAUTHORIZED`, `404 JOB_NOT_FOUND`, or `409 JOB_NOT_READY` otherwise.
 
 ## WebSocket
 

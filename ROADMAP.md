@@ -79,13 +79,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 6 — Uploaded-video processing
 
-- [ ] Create video-processing service.
-- [ ] Process frames sequentially with one tracker per job.
-- [ ] Write annotated output using a verified codec/container combination.
-- [ ] Return job status and progress.
-- [ ] Provide a safe download route for completed output.
-- [ ] Clean temporary files after expiry.
-- [ ] Test malformed, oversized, and unsupported videos.
+- [x] Create video-processing service.
+- [x] Process frames sequentially with one tracker per job.
+- [x] Write annotated output using a verified codec/container combination.
+- [x] Return job status and progress.
+- [x] Provide a safe download route for completed output.
+- [x] Clean temporary files after expiry.
+- [x] Test malformed, oversized, and unsupported videos.
 
 **Exit criteria:** valid uploaded video can be processed and exported.
 
