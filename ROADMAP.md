@@ -66,14 +66,14 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 5 — Live WebSocket pipeline
 
-- [ ] Define WebSocket message format.
-- [ ] Validate frame payloads and message sizes.
-- [ ] Associate each connection with isolated tracking state.
-- [ ] Process frames with backpressure or bounded queues.
-- [ ] Return annotated frame and metrics.
-- [ ] Handle disconnects and cleanup.
-- [ ] Add frontend reconnect and error states.
-- [ ] Measure end-to-end FPS and latency.
+- [x] Define WebSocket message format.
+- [x] Validate frame payloads and message sizes.
+- [x] Associate each connection with isolated tracking state.
+- [x] Process frames with backpressure or bounded queues.
+- [x] Return annotated frame and metrics.
+- [x] Handle disconnects and cleanup.
+- [x] Add frontend reconnect and error states.
+- [x] Measure end-to-end FPS and latency.
 
 **Exit criteria:** user can start webcam processing, see annotated frames, and stop cleanly.
 

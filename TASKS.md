@@ -36,12 +36,12 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Browser camera permission
 - [x] Start/stop controls
 - [x] Frame capture
-- [ ] WebSocket connection
+- [x] WebSocket connection
 - [x] Frame validation
-- [ ] Annotated frame response
-- [ ] FPS and inference time
-- [ ] Disconnect cleanup
-- [ ] Reconnect/error handling
+- [x] Annotated frame response
+- [x] FPS and inference time
+- [x] Disconnect cleanup
+- [x] Reconnect/error handling
 
 ## Uploaded video mode
 - [x] File picker

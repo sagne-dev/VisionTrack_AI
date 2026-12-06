@@ -28,6 +28,21 @@ export function getApiBaseUrl(): string {
   return DEFAULT_API_BASE_URL;
 }
 
+export function getWsBaseUrl(): string {
+  const configured = import.meta.env.VITE_WS_BASE_URL;
+  if (typeof configured === 'string' && configured.trim().length > 0) {
+    return configured.trim().replace(/\/+$/, '');
+  }
+  const apiUrl = getApiBaseUrl();
+  if (apiUrl.startsWith('https://')) {
+    return `wss://${apiUrl.slice('https://'.length)}`;
+  }
+  if (apiUrl.startsWith('http://')) {
+    return `ws://${apiUrl.slice('http://'.length)}`;
+  }
+  return 'ws://localhost:8000';
+}
+
 async function parseJsonOrThrow<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`;

@@ -75,7 +75,13 @@ Returns the completed annotated video only when the job is complete and the requ
 
 ### `WS /ws/live`
 
-The browser sends frames for live analysis. The exact encoding should be chosen during implementation and documented consistently on both sides.
+Full-duplex WebSocket endpoint for live browser webcam analysis:
+- **Origin & size validation:** Rejects untrusted `Origin` headers with `1008` and rejects oversized messages with `FRAME_TOO_LARGE`.
+- **Inbound messages:**
+  - `{"type": "frame", "sequence": int, "timestamp_ms": int, "encoding": "jpeg", "data": "<base64>", "confidence_threshold"?: float, "class_filter"?: string[]}`
+  - `{"type": "config", "confidence_threshold"?: float, "class_filter"?: string[]}` (updates session settings mid-stream and replies with `type: "config_ack"`).
+- **Backpressure & isolation:** Each connection owns an isolated `ObjectTracker` via `TrackerSessionManager` (reset and removed on disconnect) and uses a single-slot bounded queue (`maxsize=1`, latest-frame-wins) plus stale-sequence rejection (`type: "skipped"`).
+- **Outbound `result` message:** Returns `annotated_frame` (base64 JPEG), `metrics` (`fps`, `inference_ms`, `tracking_ms`, `total_ms`, `active_tracks`, `cumulative_tracks`, `dropped_frames`), `detections`, and `class_counts`.
 
 Illustrative JSON message:
 

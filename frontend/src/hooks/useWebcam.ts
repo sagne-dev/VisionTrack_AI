@@ -62,9 +62,14 @@ export function useWebcam() {
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {
-          // Autoplay promise may reject in headless test environments
-        });
+        if (typeof videoRef.current.play === 'function') {
+          const playResult = videoRef.current.play();
+          if (playResult && typeof playResult.catch === 'function') {
+            await playResult.catch(() => {
+              // Autoplay promise may reject in headless test environments
+            });
+          }
+        }
       }
       setStatus('active');
     } catch (err: unknown) {

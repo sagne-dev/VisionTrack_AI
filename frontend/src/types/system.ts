@@ -48,6 +48,51 @@ export interface VideoValidationResponse {
   temp_cleaned: boolean;
 }
 
+export interface BoundingBox {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface LiveDetection {
+  class_id: number;
+  class_name: string;
+  confidence: number;
+  bbox: BoundingBox;
+  track_id: number | null;
+  track_state: string | null;
+}
+
+export interface LiveMetrics {
+  fps: number;
+  inference_ms: number;
+  tracking_ms: number;
+  total_ms: number;
+  active_tracks: number;
+  cumulative_tracks: number;
+  dropped_frames: number;
+}
+
+export interface LiveResultMessage {
+  type: 'result';
+  sequence: number;
+  timestamp_ms: number;
+  width: number;
+  height: number;
+  annotated_frame: string;
+  metrics: LiveMetrics;
+  detections: LiveDetection[];
+  class_counts: Record<string, number>;
+}
+
+export type WsConnectionStatus =
+  | 'disconnected'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'error';
+
 export type ConnectionStatus = 'loading' | 'connected' | 'error';
 
 export type WorkspaceTab = 'overview' | 'live' | 'upload';

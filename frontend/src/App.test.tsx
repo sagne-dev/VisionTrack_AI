@@ -140,4 +140,85 @@ describe('App Phase 1 & 2 workflows', () => {
     });
     expect(screen.getByText('320 × 240')).toBeInTheDocument();
   });
+
+  it('connects to live WebSocket and renders annotated frame and metrics when camera is active', async () => {
+    vi.stubGlobal('fetch', stubHealthyBackend());
+
+    const instances: Array<{
+      onopen: (() => void) | null;
+      onmessage: ((ev: MessageEvent<string>) => void) | null;
+      onclose: (() => void) | null;
+      readyState: number;
+      send: ReturnType<typeof vi.fn>;
+      close: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockWebSocket {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((ev: MessageEvent<string>) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      send = vi.fn();
+      close = vi.fn();
+
+      constructor(_url: string) {
+        instances.push(this);
+        queueMicrotask(() => this.onopen?.());
+      }
+    }
+
+    vi.stubGlobal('WebSocket', MockWebSocket);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: vi.fn() }],
+        }),
+      },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Live Camera/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Start Camera/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/WS: connected/i)).toBeInTheDocument();
+    });
+
+    const ws = instances[0];
+    ws.onmessage?.(
+      new MessageEvent('message', {
+        data: JSON.stringify({
+          type: 'result',
+          sequence: 1,
+          timestamp_ms: 100,
+          width: 160,
+          height: 120,
+          annotated_frame: 'AAAA',
+          metrics: {
+            fps: 8.5,
+            inference_ms: 42.1,
+            tracking_ms: 3.2,
+            total_ms: 50.0,
+            active_tracks: 2,
+            cumulative_tracks: 3,
+            dropped_frames: 0,
+          },
+          detections: [],
+          class_counts: { person: 2 },
+        }),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByAltText(/Live annotated camera output/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText('42.1 ms')).toBeInTheDocument();
+    expect(screen.getByText(/person:/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Stop Camera/i }));
+    expect(ws.close).toHaveBeenCalled();
+  });
 });
