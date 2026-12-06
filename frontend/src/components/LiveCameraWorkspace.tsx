@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   AlertCircle,
   Camera,
   CameraOff,
@@ -13,6 +12,7 @@ import {
 import { useLiveWebSocket } from '../hooks/useLiveWebSocket';
 import { useWebcam } from '../hooks/useWebcam';
 import type { PublicConfigResponse } from '../types/system';
+import { AnalyticsPanel } from './AnalyticsPanel';
 
 interface LiveCameraWorkspaceProps {
   config: PublicConfigResponse | null;
@@ -26,6 +26,7 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
     config?.default_confidence_threshold ?? 0.5,
   );
   const [classFilterText, setClassFilterText] = useState('');
+  const [showTrails, setShowTrails] = useState(false);
 
   const classFilter = useMemo(
     () =>
@@ -41,6 +42,7 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
       enabled: status === 'active',
       confidenceThreshold: confidence,
       classFilter,
+      showTrails,
     });
 
   const targetFps = Math.min(config?.max_live_fps ?? 10, 10);
@@ -62,9 +64,6 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
       window.clearInterval(intervalId);
     };
   }, [status, wsStatus, captureIntervalMs, captureJpegFrame, sendFrame]);
-
-  const metrics = latestResult?.metrics;
-  const classCounts = latestResult ? Object.entries(latestResult.class_counts) : [];
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -219,69 +218,22 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
               className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
             />
           </div>
+
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
+            <span>Show Trajectory Trails</span>
+            <input
+              type="checkbox"
+              checked={showTrails}
+              onChange={(e) => setShowTrails(e.target.checked)}
+              className="h-4 w-4 accent-cyan-400"
+            />
+          </label>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-            <h3>Live Pipeline Metrics</h3>
-          </div>
-
-          {metrics ? (
-            <>
-              <dl className="space-y-2.5 text-xs">
-                <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                  <dt className="text-slate-400">Pipeline FPS</dt>
-                  <dd className="font-mono text-slate-100">{metrics.fps.toFixed(1)}</dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                  <dt className="text-slate-400">YOLO Inference</dt>
-                  <dd className="font-mono text-slate-100">{metrics.inference_ms.toFixed(1)} ms</dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                  <dt className="text-slate-400">Deep SORT Tracking</dt>
-                  <dd className="font-mono text-slate-100">{metrics.tracking_ms.toFixed(1)} ms</dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                  <dt className="text-slate-400">Active Tracks</dt>
-                  <dd className="font-mono text-emerald-300">{metrics.active_tracks}</dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                  <dt className="text-slate-400">Cumulative Session Tracks</dt>
-                  <dd className="font-mono text-slate-100">{metrics.cumulative_tracks}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">Skipped (Backpressure)</dt>
-                  <dd className="font-mono text-slate-300">
-                    {metrics.dropped_frames + clientSkippedFrames}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="pt-2">
-                <h4 className="text-xs font-medium text-slate-300">Object Counts by Class</h4>
-                {classCounts.length > 0 ? (
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {classCounts.map(([clsName, count]) => (
-                      <li
-                        key={clsName}
-                        className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
-                      >
-                        {clsName}: <span className="font-mono text-cyan-300">{count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-1 text-xs text-slate-500">No confirmed tracks in frame.</p>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-xs text-slate-500">
-              Metrics will appear once live frames are processed over WebSocket.
-            </p>
-          )}
-        </section>
+        <AnalyticsPanel
+          result={latestResult}
+          clientSkippedFrames={clientSkippedFrames}
+        />
       </aside>
     </div>
   );

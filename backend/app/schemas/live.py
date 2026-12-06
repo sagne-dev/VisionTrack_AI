@@ -26,6 +26,7 @@ class LiveConfigMessage(BaseModel):
     type: Literal["config"]
     confidence_threshold: float | None = Field(default=None, ge=0.05, le=0.95)
     class_filter: list[str] | None = None
+    show_trails: bool | None = None
 
 
 class LiveMetrics(BaseModel):
@@ -60,6 +61,7 @@ class LiveConfigAckMessage(BaseModel):
     type: Literal["config_ack"] = "config_ack"
     confidence_threshold: float
     class_filter: list[str]
+    show_trails: bool = False
 
 
 class LiveSkippedMessage(BaseModel):

@@ -121,6 +121,7 @@ def test_ws_live_processes_frames_updates_config_and_cleans_up() -> None:
                 "type": "config",
                 "confidence_threshold": 0.75,
                 "class_filter": ["person"],
+                "show_trails": True,
             }
         )
         ack = ws.receive_json()
@@ -128,6 +129,7 @@ def test_ws_live_processes_frames_updates_config_and_cleans_up() -> None:
             "type": "config_ack",
             "confidence_threshold": 0.75,
             "class_filter": ["person"],
+            "show_trails": True,
         }
 
     assert app.state.tracker_sessions.active_session_count == 0

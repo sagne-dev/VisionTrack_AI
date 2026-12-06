@@ -237,7 +237,14 @@ describe('App Phase 1 & 2 workflows', () => {
       expect(screen.getByAltText(/Live annotated camera output/i)).toBeInTheDocument();
     });
     expect(screen.getByText('42.1 ms')).toBeInTheDocument();
-    expect(screen.getByText(/person:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Tracks \(Frame\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cumulative Session IDs/i)).toBeInTheDocument();
+    expect(screen.getByText('person')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(/Show Trajectory Trails/i));
+    expect(ws.send).toHaveBeenLastCalledWith(
+      expect.stringContaining('"show_trails":true'),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /Stop Camera/i }));
     expect(ws.close).toHaveBeenCalled();

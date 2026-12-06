@@ -54,19 +54,19 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Temporary-file cleanup
 
 ## Dashboard
-- [ ] Responsive layout
-- [ ] Live video panel
-- [ ] Upload panel
-- [ ] Detection overlays
-- [ ] Object counts by class
-- [ ] Active tracks
-- [ ] FPS display
-- [ ] Inference-time display
-- [ ] Confidence control
-- [ ] Class filter
-- [ ] Loading and empty states
-- [ ] Error states
-- [ ] Accessible controls
+- [x] Responsive layout
+- [x] Live video panel
+- [x] Upload panel
+- [x] Detection overlays
+- [x] Object counts by class
+- [x] Active tracks
+- [x] FPS display
+- [x] Inference-time display
+- [x] Confidence control
+- [x] Class filter
+- [x] Loading and empty states
+- [x] Error states
+- [x] Accessible controls
 
 ## Quality
 - [ ] Backend tests

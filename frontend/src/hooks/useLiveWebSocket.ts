@@ -6,6 +6,7 @@ interface UseLiveWebSocketOptions {
   enabled: boolean;
   confidenceThreshold: number;
   classFilter: string[];
+  showTrails: boolean;
 }
 
 const MAX_RECONNECT_ATTEMPTS = 3;
@@ -14,6 +15,7 @@ export function useLiveWebSocket({
   enabled,
   confidenceThreshold,
   classFilter,
+  showTrails,
 }: UseLiveWebSocketOptions) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -77,6 +79,7 @@ export function useLiveWebSocket({
           type: 'config',
           confidence_threshold: confidenceThreshold,
           class_filter: classFilter,
+          show_trails: showTrails,
         }),
       );
     };
@@ -140,10 +143,11 @@ export function useLiveWebSocket({
           type: 'config',
           confidence_threshold: confidenceThreshold,
           class_filter: classFilter,
+          show_trails: showTrails,
         }),
       );
     }
-  }, [confidenceThreshold, classFilter]);
+  }, [confidenceThreshold, classFilter, showTrails]);
 
   const sendFrame = useCallback(
     (frame: { sequence: number; timestampMs: number; dataUrl: string }) => {

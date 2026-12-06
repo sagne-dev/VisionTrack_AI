@@ -66,6 +66,9 @@ def test_tracker_persists_ids_across_multiple_moving_objects() -> None:
     )
     ids_frame5 = {t.class_name: t.track_id for t in result_next.tracks}
     assert ids_frame5 == ids_frame4
+    assert len(result_next.trails) == 2
+    for points in result_next.trails.values():
+        assert len(points) >= 2
 
 
 def test_tracker_survives_brief_occlusion_and_resets_cleanly() -> None:

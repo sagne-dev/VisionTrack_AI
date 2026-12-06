@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, field
 
 import numpy as np
 from deep_sort_realtime.deepsort_tracker import DeepSort
@@ -33,6 +34,7 @@ class TrackingResult:
     active_confirmed_tracks: int
     tentative_tracks: int
     cumulative_unique_tracks: int
+    trails: dict[int, list[tuple[int, int]]] = field(default_factory=dict)
 
 
 def detections_to_deepsort_input(
@@ -61,10 +63,12 @@ def detections_to_deepsort_input(
 class ObjectTracker:
     """Isolated Deep SORT tracker owning state for a single session or video job."""
 
-    def __init__(self, config: TrackerConfig | None = None) -> None:
+    def __init__(self, config: TrackerConfig | None = None, max_trail_points: int = 25) -> None:
         self.config = config or TrackerConfig()
+        self._max_trail_points = max(2, max_trail_points)
         self._tracker = self._build_tracker()
         self._seen_confirmed_ids: set[int] = set()
+        self._trails: dict[int, deque[tuple[int, int]]] = {}
         self._lock = threading.Lock()
 
     def _build_tracker(self) -> DeepSort:
@@ -82,10 +86,11 @@ class ObjectTracker:
         )
 
     def reset(self) -> None:
-        """Reset all tracker state and clear cumulative IDs."""
+        """Reset all tracker state and clear cumulative IDs and trails."""
         with self._lock:
             self._tracker = self._build_tracker()
             self._seen_confirmed_ids.clear()
+            self._trails.clear()
 
     @property
     def cumulative_unique_tracks(self) -> int:
@@ -157,6 +162,12 @@ class ObjectTracker:
                 track_id = int(trk.track_id)
                 if is_confirmed:
                     self._seen_confirmed_ids.add(track_id)
+                    center = ((x1 + x2) // 2, (y1 + y2) // 2)
+                    trail = self._trails.get(track_id)
+                    if trail is None:
+                        trail = deque(maxlen=self._max_trail_points)
+                        self._trails[track_id] = trail
+                    trail.append(center)
 
                 det_class = trk.get_det_class() or "object"
                 det_conf = trk.get_det_conf()
@@ -177,11 +188,25 @@ class ObjectTracker:
                     )
                 )
 
+            active_ids = {t.track_id for t in tracked if t.track_id is not None}
+            stale_ids = [tid for tid in self._trails if tid not in active_ids]
+            for tid in stale_ids:
+                # Keep trails only for non-deleted tracks; prune deleted ones
+                if all(int(trk.track_id) != tid or trk.is_deleted() for trk in raw_tracks):
+                    self._trails.pop(tid, None)
+
+            active_trails = {
+                tid: list(self._trails[tid])
+                for tid in active_ids
+                if tid in self._trails and len(self._trails[tid]) >= 2
+            }
+
             return TrackingResult(
                 tracks=tracked,
                 active_confirmed_tracks=confirmed_count,
                 tentative_tracks=tentative_count,
                 cumulative_unique_tracks=len(self._seen_confirmed_ids),
+                trails=active_trails,
             )
 
 

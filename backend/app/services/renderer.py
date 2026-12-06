@@ -22,10 +22,28 @@ def _color_for_id(identifier: int) -> tuple[int, int, int]:
     return PALETTE[identifier % len(PALETTE)]
 
 
-def annotate_frame(frame_bgr: np.ndarray, detections: list[Detection]) -> np.ndarray:
-    """Draw bounding boxes, labels, confidence, and optional track IDs on a frame copy."""
+def annotate_frame(
+    frame_bgr: np.ndarray,
+    detections: list[Detection],
+    trails: dict[int, list[tuple[int, int]]] | None = None,
+) -> np.ndarray:
+    """Draw bounding boxes, labels, confidence, optional track IDs, and optional trails."""
     annotated = frame_bgr.copy()
     height, width, _ = annotated.shape
+
+    if trails:
+        for track_id, points in trails.items():
+            if len(points) < 2:
+                continue
+            color = _color_for_id(track_id)
+            clamped = np.array(
+                [
+                    [max(0, min(width - 1, px)), max(0, min(height - 1, py))]
+                    for px, py in points
+                ],
+                dtype=np.int32,
+            ).reshape((-1, 1, 2))
+            cv2.polylines(annotated, [clamped], isClosed=False, color=color, thickness=2)
 
     for det in detections:
         x1 = max(0, min(width - 1, det.bbox.x1))

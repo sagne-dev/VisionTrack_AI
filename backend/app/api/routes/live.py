@@ -35,6 +35,7 @@ router = APIRouter(tags=["live"])
 class _SessionState:
     confidence_threshold: float
     class_filter: list[str] = field(default_factory=list)
+    show_trails: bool = False
     last_sequence: int = -1
     dropped_frames: int = 0
     frame_times: deque[float] = field(default_factory=lambda: deque(maxlen=20))
@@ -115,9 +116,12 @@ async def live_websocket(websocket: WebSocket) -> None:
                         state.class_filter = [
                             c.strip() for c in cfg.class_filter if c.strip()
                         ]
+                    if cfg.show_trails is not None:
+                        state.show_trails = cfg.show_trails
                     ack = LiveConfigAckMessage(
                         confidence_threshold=state.confidence_threshold,
                         class_filter=state.class_filter,
+                        show_trails=state.show_trails,
                     )
                     await _send_json_safe(websocket, ack.model_dump())
                     continue
@@ -205,7 +209,11 @@ async def live_websocket(websocket: WebSocket) -> None:
         tracking_res = tracker.update(decoded.image, detections)
         tracking_ms = round((time.perf_counter() - track_start) * 1000.0, 2)
 
-        annotated = annotate_frame(decoded.image, tracking_res.tracks)
+        annotated = annotate_frame(
+            decoded.image,
+            tracking_res.tracks,
+            trails=tracking_res.trails if state.show_trails else None,
+        )
         annotated_b64 = encode_jpeg_base64(annotated)
         total_ms = round((time.perf_counter() - total_start) * 1000.0, 2)
 

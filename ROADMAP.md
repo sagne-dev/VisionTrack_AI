@@ -91,13 +91,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 7 — Analytics
 
-- [ ] Show current active tracks.
-- [ ] Show current object counts by class.
-- [ ] Show FPS and inference time.
-- [ ] Distinguish current active count from cumulative unique tracks.
-- [ ] Add optional trajectory trails.
+- [x] Show current active tracks.
+- [x] Show current object counts by class.
+- [x] Show FPS and inference time.
+- [x] Distinguish current active count from cumulative unique tracks.
+- [x] Add optional trajectory trails.
 - [ ] Add optional line-crossing counts only if clearly defined and tested.
-- [ ] Avoid presenting estimates as ground truth.
+- [x] Avoid presenting estimates as ground truth.
 
 **Exit criteria:** displayed analytics are derived from actual processing output and clearly labeled.
 
