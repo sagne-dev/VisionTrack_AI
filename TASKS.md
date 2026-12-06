@@ -23,14 +23,14 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Detector unit tests
 
 ## Tracking
-- [ ] Deep SORT integration
-- [ ] Per-session tracker state
-- [ ] Track ID output
-- [ ] Track lifecycle handling
-- [ ] Tracker reset and cleanup
-- [ ] Multi-object test clip
-- [ ] Occlusion test clip
-- [ ] Tracking limitations documented
+- [x] Deep SORT integration
+- [x] Per-session tracker state
+- [x] Track ID output
+- [x] Track lifecycle handling
+- [x] Tracker reset and cleanup
+- [x] Multi-object test clip
+- [x] Occlusion test clip
+- [x] Tracking limitations documented
 
 ## Live mode
 - [x] Browser camera permission

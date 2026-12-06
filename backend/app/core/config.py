@@ -25,6 +25,19 @@ class Settings(BaseSettings):
     yolo_imgsz: int = Field(default=640, ge=160, le=1280)
     confidence_threshold: float = Field(default=0.50, ge=0.05, le=0.95)
 
+    # Deep SORT tracker settings
+    tracker_max_age: int = Field(default=30, ge=1, le=300)
+    tracker_n_init: int = Field(default=3, ge=1, le=20)
+    tracker_max_iou_distance: float = Field(default=0.7, ge=0.1, le=1.0)
+    tracker_embedder: str | None = "mobilenet"
+    tracker_embedder_gpu: bool = False
+
+    # Deep SORT tracking settings
+    tracker_max_age: int = Field(default=30, ge=1, le=300)
+    tracker_n_init: int = Field(default=3, ge=1, le=20)
+    tracker_max_iou_distance: float = Field(default=0.7, ge=0.1, le=1.0)
+    tracker_embedder: str = "mobilenet"
+
     # Upload & processing limits
     max_upload_mb: int = Field(default=100, ge=1, le=2048)
     max_video_seconds: int = Field(default=300, ge=1, le=3600)

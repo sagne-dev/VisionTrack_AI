@@ -47,6 +47,22 @@ Performance may vary with:
 
 A pretrained model only recognizes classes supported by its training configuration.
 
+## Tracking limitations (Deep SORT)
+
+- **Temporary session-scoped IDs:** Track IDs (`deep-sort-realtime==1.3.2`) are short-lived identifiers within a single live session or video job and are reset when the session ends. They are not persistent real-world identities.
+- **ID switches:** Crossing paths, rapid camera motion, or visually similar overlapping objects can cause track IDs to swap.
+- **Occlusion & re-entry:** Brief occlusions up to `TRACKER_MAX_AGE` (default 30 frames) can be bridged by Kalman prediction; longer occlusions or objects leaving and re-entering the frame receive new track IDs.
+- **Missed detections:** Consecutive missed detections cause confirmed tracks to transition to `lost` and eventually be deleted.
+
+## Tracking limitations (Deep SORT)
+
+VisionTrack AI uses `deep-sort-realtime` (`1.3.2`) for multi-object tracking with isolated per-session/per-job state:
+- **Temporary IDs only:** `track_id` values are short-lived session identifiers and do not represent real-world identities.
+- **ID switches:** Crowded scenes, crossing paths, or visually similar objects can cause ID swaps.
+- **Missed detections & occlusion:** Brief occlusions (`<= max_age` frames) mark tracks as `lost` and may recover the original ID; longer occlusions or fast erratic motion beyond Kalman filter predictions cause the track to expire.
+- **Track re-entry:** Objects leaving the frame and re-entering later are assigned a new `track_id`.
+- **Tentative warmup:** New objects require `n_init` consecutive matched frames (default `3`) before transitioning from `tentative` to `confirmed`.
+
 ## Evaluation
 
 Record:

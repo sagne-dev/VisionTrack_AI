@@ -54,13 +54,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 4 — Deep SORT tracking
 
-- [ ] Integrate `deep-sort-realtime` or a documented compatible Deep SORT implementation.
-- [ ] Convert detector output into the tracker's expected input format.
-- [ ] Maintain a separate tracker per live session or video job.
-- [ ] Return temporary track IDs and bounding boxes.
-- [ ] Handle tracks that are tentative, confirmed, or lost.
-- [ ] Reset tracker state when a session ends.
-- [ ] Test multiple objects and temporary occlusion.
+- [x] Integrate `deep-sort-realtime` or a documented compatible Deep SORT implementation.
+- [x] Convert detector output into the tracker's expected input format.
+- [x] Maintain a separate tracker per live session or video job.
+- [x] Return temporary track IDs and bounding boxes.
+- [x] Handle tracks that are tentative, confirmed, or lost.
+- [x] Reset tracker state when a session ends.
+- [x] Test multiple objects and temporary occlusion.
 
 **Exit criteria:** IDs persist across ordinary consecutive frames in test clips; known ID-switch limitations are documented.
 
