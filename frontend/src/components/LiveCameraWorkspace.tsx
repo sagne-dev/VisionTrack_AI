@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -11,22 +11,24 @@ import {
 } from 'lucide-react';
 import { useLiveWebSocket } from '../hooks/useLiveWebSocket';
 import { useWebcam } from '../hooks/useWebcam';
-import type { PublicConfigResponse } from '../types/system';
+import type { DetectionSettings, PublicConfigResponse } from '../types/system';
 import { AnalyticsPanel } from './AnalyticsPanel';
 
 interface LiveCameraWorkspaceProps {
   config: PublicConfigResponse | null;
+  settings: DetectionSettings;
+  onUpdateSettings: (next: DetectionSettings) => void;
 }
 
-export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
+export function LiveCameraWorkspace({
+  config,
+  settings,
+  onUpdateSettings,
+}: LiveCameraWorkspaceProps) {
   const { videoRef, status, errorMessage, startCamera, stopCamera, captureJpegFrame } =
     useWebcam();
 
-  const [confidence, setConfidence] = useState<number>(
-    config?.default_confidence_threshold ?? 0.5,
-  );
-  const [classFilterText, setClassFilterText] = useState('');
-  const [showTrails, setShowTrails] = useState(false);
+  const { confidenceThreshold: confidence, classFilterText, showTrails } = settings;
 
   const classFilter = useMemo(
     () =>
@@ -200,7 +202,12 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
               max={0.95}
               step={0.05}
               value={confidence}
-              onChange={(e) => setConfidence(Number(e.target.value))}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  confidenceThreshold: Number(e.target.value),
+                })
+              }
               className="mt-2 w-full accent-cyan-400"
             />
           </div>
@@ -213,7 +220,12 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
               id="class-filter-input"
               type="text"
               value={classFilterText}
-              onChange={(e) => setClassFilterText(e.target.value)}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  classFilterText: e.target.value,
+                })
+              }
               placeholder="e.g. person, car, bottle"
               className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
             />
@@ -224,7 +236,12 @@ export function LiveCameraWorkspace({ config }: LiveCameraWorkspaceProps) {
             <input
               type="checkbox"
               checked={showTrails}
-              onChange={(e) => setShowTrails(e.target.checked)}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  showTrails: e.target.checked,
+                })
+              }
               className="h-4 w-4 accent-cyan-400"
             />
           </label>

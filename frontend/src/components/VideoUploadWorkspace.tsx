@@ -14,25 +14,29 @@ import {
   getVideoJobStatus,
 } from '../services/api';
 import type {
+  DetectionSettings,
   PublicConfigResponse,
   VideoJobStatusResponse,
 } from '../types/system';
 
 interface VideoUploadWorkspaceProps {
   config: PublicConfigResponse | null;
+  settings: DetectionSettings;
+  onUpdateSettings: (next: DetectionSettings) => void;
 }
 
 const DEFAULT_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
 
-export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
+export function VideoUploadWorkspace({
+  config,
+  settings,
+  onUpdateSettings,
+}: VideoUploadWorkspaceProps) {
   const allowedExtensions = config?.supported_video_extensions ?? DEFAULT_EXTENSIONS;
   const maxUploadMb = config?.max_upload_mb ?? 100;
 
+  const { confidenceThreshold: confidence, classFilterText: classFilter } = settings;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [confidence, setConfidence] = useState<number>(
-    config?.default_confidence_threshold ?? 0.5,
-  );
-  const [classFilter, setClassFilter] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [downloadToken, setDownloadToken] = useState<string | null>(null);
@@ -197,7 +201,12 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
               max={0.95}
               step={0.05}
               value={confidence}
-              onChange={(e) => setConfidence(Number(e.target.value))}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  confidenceThreshold: Number(e.target.value),
+                })
+              }
               className="mt-2 w-full accent-cyan-400"
             />
           </div>
@@ -210,7 +219,12 @@ export function VideoUploadWorkspace({ config }: VideoUploadWorkspaceProps) {
               id="upload-class-filter"
               type="text"
               value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  classFilterText: e.target.value,
+                })
+              }
               placeholder="e.g. person, car"
               className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
             />

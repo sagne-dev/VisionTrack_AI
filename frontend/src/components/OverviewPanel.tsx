@@ -1,10 +1,10 @@
-import { Activity, AlertTriangle, CheckCircle2, ShieldCheck, Upload, Video } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, ShieldCheck, SlidersHorizontal, Upload, Video } from 'lucide-react';
 import type { BackendHealthState } from '../hooks/useBackendHealth';
 import { getApiBaseUrl } from '../services/api';
 
 interface OverviewPanelProps {
   healthState: BackendHealthState;
-  onNavigate: (tab: 'live' | 'upload') => void;
+  onNavigate: (tab: 'live' | 'upload' | 'settings') => void;
 }
 
 export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
@@ -15,14 +15,11 @@ export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-300">
-              Phase 1 — Foundation
-            </span>
             <h2 className="text-xl font-semibold text-white">
-              System Connectivity &amp; Public Configuration
+              System Overview &amp; Active Limits
             </h2>
             <p className="text-sm text-slate-400">
-              Verifying FastAPI backend availability at{' '}
+              Backend API:{' '}
               <code className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">
                 {getApiBaseUrl()}
               </code>
@@ -34,6 +31,20 @@ export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
             </span>
           )}
         </div>
+
+        {status === 'loading' && (
+          <div
+            aria-label="Loading backend configuration"
+            className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-24 animate-pulse rounded-lg border border-slate-800 bg-slate-950/60 p-4"
+              />
+            ))}
+          </div>
+        )}
 
         {status === 'error' && (
           <div
@@ -113,7 +124,7 @@ export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
         )}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
           <div className="flex items-center gap-2.5 text-white">
             <Video className="h-5 w-5 text-cyan-400" aria-hidden="true" />
@@ -121,14 +132,14 @@ export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
           </div>
           <p className="mt-2 text-sm text-slate-400">
             Browser camera capture over WebSockets with isolated per-session Deep SORT
-            tracking. Scheduled for Phases 2–5.
+            tracking and live analytics.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('live')}
             className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
-            View Live Workspace Status
+            Open Live Workspace
           </button>
         </div>
 
@@ -138,15 +149,33 @@ export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
             <h3 className="font-medium">Uploaded Video Analysis</h3>
           </div>
           <p className="mt-2 text-sm text-slate-400">
-            Sequential frame processing, annotated video export, and automatic temporary
-            file cleanup. Scheduled for Phases 2–6.
+            Sequential frame processing, annotated MP4 export, and automatic temporary
+            file cleanup.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('upload')}
             className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
-            View Upload Workspace Status
+            Open Upload Workspace
+          </button>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
+          <div className="flex items-center gap-2.5 text-white">
+            <SlidersHorizontal className="h-5 w-5 text-cyan-400" aria-hidden="true" />
+            <h3 className="font-medium">Detection Settings</h3>
+          </div>
+          <p className="mt-2 text-sm text-slate-400">
+            Configure confidence thresholds, COCO class filters, and trajectory trail
+            preferences across workspaces.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            Configure Settings
           </button>
         </div>
       </section>

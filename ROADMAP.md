@@ -103,13 +103,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 8 — Product-quality frontend
 
-- [ ] Build responsive dashboard.
-- [ ] Build live camera workspace.
-- [ ] Build upload and processing workspace.
-- [ ] Add settings panel.
-- [ ] Add empty, loading, success, and error states.
-- [ ] Add keyboard accessibility and visible focus.
-- [ ] Add mobile-friendly layout, while documenting mobile performance constraints.
+- [x] Build responsive dashboard.
+- [x] Build live camera workspace.
+- [x] Build upload and processing workspace.
+- [x] Add settings panel.
+- [x] Add empty, loading, success, and error states.
+- [x] Add keyboard accessibility and visible focus.
+- [x] Add mobile-friendly layout, while documenting mobile performance constraints.
 
 **Exit criteria:** core flows are usable without developer tools.
 

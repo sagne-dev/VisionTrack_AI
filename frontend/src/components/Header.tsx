@@ -1,4 +1,4 @@
-import { Eye, LayoutDashboard, Upload, Video } from 'lucide-react';
+import { Eye, LayoutDashboard, SlidersHorizontal, Upload, Video } from 'lucide-react';
 import type { ConnectionStatus, WorkspaceTab } from '../types/system';
 import { HealthBadge } from './HealthBadge';
 
@@ -15,6 +15,7 @@ const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string; icon: typeof LayoutDas
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'live', label: 'Live Camera', icon: Video },
   { id: 'upload', label: 'Video Upload', icon: Upload },
+  { id: 'settings', label: 'Settings', icon: SlidersHorizontal },
 ];
 
 export function Header({

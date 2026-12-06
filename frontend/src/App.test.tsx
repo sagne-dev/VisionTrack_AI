@@ -249,4 +249,21 @@ describe('App Phase 1 & 2 workflows', () => {
     fireEvent.click(screen.getByRole('button', { name: /Stop Camera/i }));
     expect(ws.close).toHaveBeenCalled();
   });
+
+  it('synchronizes settings presets and resets defaults in SettingsPanel', async () => {
+    vi.stubGlobal('fetch', stubHealthyBackend());
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
+    expect(screen.getByText(/Detection & Tracking Settings/i)).toBeInTheDocument();
+    const personChip = screen.getByRole('button', { name: 'person' });
+    fireEvent.click(personChip);
+    expect(personChip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText(/Class Filter \(optional\)/i)).toHaveValue('person');
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset Defaults/i }));
+    expect(personChip).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText(/Class Filter \(optional\)/i)).toHaveValue('');
+  });
 });
