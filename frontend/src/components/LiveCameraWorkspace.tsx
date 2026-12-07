@@ -6,6 +6,7 @@ import {
   Loader2,
   RefreshCw,
   SlidersHorizontal,
+  SwitchCamera,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -25,8 +26,16 @@ export function LiveCameraWorkspace({
   settings,
   onUpdateSettings,
 }: LiveCameraWorkspaceProps) {
-  const { videoRef, status, errorMessage, startCamera, stopCamera, captureJpegFrame } =
-    useWebcam();
+  const {
+    videoRef,
+    status,
+    facingMode,
+    errorMessage,
+    startCamera,
+    stopCamera,
+    flipCamera,
+    captureJpegFrame,
+  } = useWebcam();
 
   const { confidenceThreshold: confidence, classFilterText, showTrails } = settings;
 
@@ -39,9 +48,11 @@ export function LiveCameraWorkspace({
     [classFilterText],
   );
 
+  const isCameraBusy = status === 'active' || status === 'switching';
+
   const { wsStatus, latestResult, wsError, clientSkippedFrames, sendFrame, reconnect } =
     useLiveWebSocket({
-      enabled: status === 'active',
+      enabled: isCameraBusy,
       confidenceThreshold: confidence,
       classFilter,
       showTrails,
@@ -110,7 +121,18 @@ export function LiveCameraWorkspace({
               </button>
             )}
 
-            {status !== 'active' ? (
+            <button
+              type="button"
+              onClick={() => void flipCamera()}
+              disabled={status === 'requesting' || status === 'switching'}
+              aria-label={`Flip camera (currently ${facingMode === 'user' ? 'front' : 'back'})`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+              <SwitchCamera className="h-4 w-4" aria-hidden="true" />
+              <span>{facingMode === 'user' ? 'Front' : 'Back'}</span>
+            </button>
+
+            {!isCameraBusy ? (
               <button
                 type="button"
                 onClick={() => void startCamera()}
@@ -156,11 +178,11 @@ export function LiveCameraWorkspace({
             muted
             playsInline
             className={`h-full w-full object-contain ${
-              status === 'active' && !latestResult ? 'block' : 'hidden'
+              isCameraBusy && !latestResult ? 'block' : 'hidden'
             }`}
           />
 
-          {status === 'active' && latestResult && (
+          {isCameraBusy && latestResult && (
             <img
               src={`data:image/jpeg;base64,${latestResult.annotated_frame}`}
               alt="Live annotated camera output"
@@ -168,7 +190,7 @@ export function LiveCameraWorkspace({
             />
           )}
 
-          {status !== 'active' && (
+          {!isCameraBusy && (
             <div className="flex h-full flex-col items-center justify-center p-6 text-center text-slate-400">
               <Camera className="h-8 w-8 text-slate-600" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium text-slate-300">Camera is inactive</p>

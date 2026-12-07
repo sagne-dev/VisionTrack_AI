@@ -191,12 +191,13 @@ describe('App Phase 1 & 2 workflows', () => {
     }
 
     vi.stubGlobal('WebSocket', MockWebSocket);
+    const getUserMediaMock = vi.fn().mockResolvedValue({
+      getTracks: () => [{ stop: vi.fn() }],
+    });
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
-        getUserMedia: vi.fn().mockResolvedValue({
-          getTracks: () => [{ stop: vi.fn() }],
-        }),
+        getUserMedia: getUserMediaMock,
       },
     });
 
@@ -245,6 +246,18 @@ describe('App Phase 1 & 2 workflows', () => {
     expect(ws.send).toHaveBeenLastCalledWith(
       expect.stringContaining('"show_trails":true'),
     );
+
+    fireEvent.click(screen.getByRole('button', { name: /Flip camera/i }));
+    await waitFor(() => {
+      expect(getUserMediaMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          video: expect.objectContaining({
+            facingMode: { ideal: 'environment' },
+          }),
+        }),
+      );
+    });
+    expect(ws.close).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /Stop Camera/i }));
     expect(ws.close).toHaveBeenCalled();
