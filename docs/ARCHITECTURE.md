@@ -15,28 +15,28 @@ VisionTrack AI uses a browser frontend and Python backend. The browser handles u
 - Analytics components driven by backend responses.
 
 ### FastAPI backend
-- REST routes for health, configuration, video jobs, and downloads.
-- WebSocket route for live frame processing.
-- Validation and error translation.
-- Session and job lifecycle management.
+- REST routes for health/config (`health.py`), frame/video validation (`media.py`), single-frame detection (`detect.py`), and video jobs/downloads (`video_jobs.py`).
+- WebSocket route (`live.py`, `WS /ws/live`) with origin checks, payload size limits, and a single-slot bounded `asyncio.Queue(maxsize=1)` (latest-frame-wins backpressure).
+- CPU-bound inference/tracking/rendering offloaded to worker threads via `run_in_threadpool`.
+- Session and job lifecycle management (`TrackerSessionManager` and `VideoJobManager`).
 
-### Detection service
-- Loads a configured pretrained YOLO checkpoint.
-- Performs inference on frames.
-- Normalizes detections into an internal schema.
-- Applies confidence and class filters.
+### Detection service (`backend/app/services/detector.py`)
+- Loads a configured pretrained YOLO checkpoint (`MODEL_PATH`, default `yolo11n.pt`) once per worker under a thread lock.
+- Performs inference on BGR `uint8` NumPy frames (`YOLO_IMGSZ`, default `640`).
+- Normalizes detections into `Detection` schemas with clamped top-left pixel `BoundingBox` coordinates.
+- Applies confidence threshold and case-insensitive class filters.
 
-### Tracking service
-- Owns one Deep SORT tracker per session/job.
-- Converts detection format to tracker input.
-- Returns temporary track IDs and boxes.
-- Resets and releases state at lifecycle end.
+### Tracking service (`backend/app/services/tracker.py`)
+- Owns one isolated `ObjectTracker` (`deep-sort-realtime`) per live WebSocket session or video job.
+- Converts `[x1, y1, x2, y2]` detections to `([left, top, width, height], confidence, class_name)` tuples.
+- Returns temporary `track_id`s, `track_state` (`confirmed`, `tentative`, `lost`), cumulative unique track counts, and bounded trajectory trails (`deque(maxlen=25)`).
+- Resets and releases state at session/job end.
 
-### Video services
-- Decode frames with OpenCV.
-- Process frames sequentially.
-- Encode annotated output with a supported codec.
-- Clean up temporary media.
+### Video & storage services (`frame_decoder.py`, `temp_storage.py`, `video_validator.py`, `video_processor.py`, `renderer.py`)
+- Decode base64 JPEG frames and stream uploaded videos to disk in chunks while enforcing `MAX_UPLOAD_MB`.
+- Validate multi-frame OpenCV decodability beyond frame 1.
+- Process uploaded videos sequentially and write annotated `.mp4` (`mp4v`) output.
+- Clean up temporary input files immediately and expire output files after `JOB_RETENTION_MINUTES`.
 
 ## Live data flow
 

@@ -49,27 +49,17 @@ A pretrained model only recognizes classes supported by its training configurati
 
 ## Tracking limitations (Deep SORT)
 
-- **Temporary session-scoped IDs:** Track IDs (`deep-sort-realtime==1.3.2`) are short-lived identifiers within a single live session or video job and are reset when the session ends. They are not persistent real-world identities.
-- **ID switches:** Crossing paths, rapid camera motion, or visually similar overlapping objects can cause track IDs to swap.
-- **Occlusion & re-entry:** Brief occlusions up to `TRACKER_MAX_AGE` (default 30 frames) can be bridged by Kalman prediction; longer occlusions or objects leaving and re-entering the frame receive new track IDs.
-- **Missed detections:** Consecutive missed detections cause confirmed tracks to transition to `lost` and eventually be deleted.
-
-## Tracking limitations (Deep SORT)
-
 VisionTrack AI uses `deep-sort-realtime` (`1.3.2`) for multi-object tracking with isolated per-session/per-job state:
 - **Temporary IDs only:** `track_id` values are short-lived session identifiers and do not represent real-world identities.
 - **ID switches:** Crowded scenes, crossing paths, or visually similar objects can cause ID swaps.
-- **Missed detections & occlusion:** Brief occlusions (`<= max_age` frames) mark tracks as `lost` and may recover the original ID; longer occlusions or fast erratic motion beyond Kalman filter predictions cause the track to expire.
+- **Missed detections & occlusion:** Brief occlusions (`<= TRACKER_MAX_AGE`, default `30` frames) may recover the original ID; longer occlusions or fast erratic motion beyond Kalman predictions cause the track to expire.
 - **Track re-entry:** Objects leaving the frame and re-entering later are assigned a new `track_id`.
-- **Tentative warmup:** New objects require `n_init` consecutive matched frames (default `3`) before transitioning from `tentative` to `confirmed`.
+- **Tentative warmup:** New objects require `TRACKER_N_INIT` consecutive matched frames (default `3`) before transitioning from `tentative` to `confirmed`.
 
 ## Evaluation
 
-Record:
-- Test dataset and provenance.
-- Precision, recall, and mAP where ground-truth annotations are available.
-- Tracking metrics such as IDF1 and ID switches where identity annotations are available.
-- Hardware, input resolution, confidence threshold, and software versions.
-- FPS and latency measurement method.
+Recorded CPU-only benchmark (`scripts/benchmark_cpu.py`, 2026-12-06, Windows 11, Python `3.13.12`, `torch==2.15.0+cpu`, `yolo11n.pt`, 640×480 JPEG, 15 frames, `embedder=None`):
+- `YOLO_IMGSZ=640`: Decode `2.55 ms` · YOLO `187.48 ms` · Deep SORT `0.10 ms` · Render+Encode `2.35 ms` · Total `192.48 ms` (**~5.20 FPS** single-stream).
+- `YOLO_IMGSZ=320`: Decode `1.99 ms` · YOLO `75.04 ms` · Deep SORT `0.10 ms` · Render+Encode `2.30 ms` · Total `79.42 ms` (**~12.59 FPS** single-stream).
 
-Do not report unsupported accuracy figures.
+Accuracy metrics (mAP, IDF1, MOTA) are not reported because no ground-truth annotated evaluation dataset was run.

@@ -49,15 +49,14 @@ Do not calculate tracking accuracy from unannotated footage and present it as gr
 
 ## Performance evaluation
 
-Record:
-- CPU/GPU model.
-- RAM.
-- Operating system.
-- Python and library versions.
-- Input resolution.
-- Model checkpoint.
-- Average inference time.
-- End-to-end FPS.
-- Number of concurrent streams.
+Recorded baseline (`scripts/benchmark_cpu.py`, 2026-12-06):
+- **CPU/GPU:** Intel64 CPU-only (`cuda: False`, no NVIDIA GPU)
+- **Operating system:** Windows 11 (64-bit)
+- **Python & library versions:** Python `3.13.12`, `torch==2.15.0+cpu`, `ultralytics==8.4.227`, `deep-sort-realtime==1.3.2`, `opencv-python==5.1.0.95`
+- **Input resolution:** `640×480` JPEG frame (`YOLO_IMGSZ=640` and `YOLO_IMGSZ=320`)
+- **Model checkpoint:** `yolo11n.pt`
+- **Average inference time:** `187.48 ms` (`imgsz=640`), `75.04 ms` (`imgsz=320`)
+- **End-to-end single-stream FPS:** `~5.20 FPS` (`imgsz=640`), `~12.59 FPS` (`imgsz=320`)
+- **Number of concurrent streams:** `1` (single-stream CPU benchmark)
 
-Distinguish model inference time from full pipeline latency.
+Model inference time is measured separately from JPEG decode, Deep SORT tracking, and annotation rendering.

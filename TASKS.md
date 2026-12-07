@@ -75,8 +75,8 @@ Use this as the implementation tracker. Check an item only after it has been imp
 - [x] Upload security tests
 - [x] Session isolation tests
 - [x] CPU benchmark
-- [ ] README verified from a clean setup
+- [x] README verified from a clean setup
 - [x] No secrets committed
 - [ ] Demo video recorded
-- [ ] GitHub repository ready
+- [x] GitHub repository ready
 - [ ] CodeAlpha submission completed

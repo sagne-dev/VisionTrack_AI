@@ -82,7 +82,7 @@ visiontrack-ai/
 
 ## Getting started
 
-Verified local setup (Phase 1 — foundation and health check; live webcam and video upload pipelines are planned for Phases 2–6):
+Verified local setup (Windows 11, Python `3.13.12`, Node `v24.18.1`):
 
 1. **Backend setup (PowerShell):**
    ```powershell
@@ -97,10 +97,15 @@ Verified local setup (Phase 1 — foundation and health check; live webcam and v
    npm install
    npm run dev
    ```
-3. **Run tests:**
-   - Backend: `backend\.venv\Scripts\python.exe -m pytest -v backend\tests`
-   - Frontend: `npm --prefix frontend test` and `npm --prefix frontend run build`
-4. Open `http://localhost:5173` to verify the frontend health indicator connects to `GET /api/health` and `GET /api/config`.
+3. **Open the application:**
+   - Dashboard UI: `http://localhost:5173`
+   - FastAPI Swagger UI: `http://127.0.0.1:8000/docs`
+   - Grant browser webcam permission only after clicking **Start Camera** in Live mode.
+4. **Run tests & CPU benchmark:**
+   - Backend unit/API/WebSocket tests: `backend\.venv\Scripts\python.exe -m pytest -v -m "not integration" backend\tests`
+   - Backend real-model integration test: `backend\.venv\Scripts\python.exe -m pytest -v -m integration backend\tests`
+   - Frontend lint, tests, and build: `npm --prefix frontend run lint`, `npm --prefix frontend test`, `npm --prefix frontend run build`
+   - CPU stage-profiling benchmark: `backend\.venv\Scripts\python.exe scripts\benchmark_cpu.py`
 
 ## Privacy and safety
 

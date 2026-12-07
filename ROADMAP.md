@@ -128,13 +128,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 10 — Documentation and release
 
-- [ ] Complete README.
-- [ ] Complete architecture and API documentation.
-- [ ] Document model provenance and license.
-- [ ] Document dataset and evaluation method.
+- [x] Complete README.
+- [x] Complete architecture and API documentation.
+- [x] Document model provenance and license.
+- [x] Document dataset and evaluation method.
 - [ ] Add screenshots and a short demo.
-- [ ] Verify `.env` and secrets are not committed.
-- [ ] Tag a release.
+- [x] Verify `.env` and secrets are not committed.
+- [x] Tag a release.
 - [ ] Prepare CodeAlpha LinkedIn demonstration and submission.
 
 **Exit criteria:** another developer can understand, run, test, and evaluate the project from the repository instructions.
