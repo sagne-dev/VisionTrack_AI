@@ -248,15 +248,18 @@ describe('App Phase 1 & 2 workflows', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Flip camera/i }));
-    await waitFor(() => {
-      expect(getUserMediaMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          video: expect.objectContaining({
-            facingMode: { exact: 'environment' },
+    await waitFor(
+      () => {
+        expect(getUserMediaMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            video: expect.objectContaining({
+              facingMode: { exact: 'environment' },
+            }),
           }),
-        }),
-      );
-    });
+        );
+      },
+      { timeout: 2000 },
+    );
     expect(ws.close).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /Stop Camera/i }));

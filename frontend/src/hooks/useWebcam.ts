@@ -23,64 +23,76 @@ function sleep(ms: number): Promise<void> {
 
 async function acquireCameraStream(mode: CameraFacingMode): Promise<MediaStream> {
   const mediaDevices = navigator.mediaDevices;
+
+  // 1. Try exact facingMode without resolution constraints (best compatibility on Android/iOS)
   try {
     return await mediaDevices.getUserMedia({
-      video: {
-        facingMode: { exact: mode },
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-      },
+      video: { facingMode: { exact: mode } },
       audio: false,
     });
   } catch (err: unknown) {
     const name = err instanceof DOMException ? err.name : '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      throw err;
+    }
 
-    // Android Chrome often throws NotReadableError if the previous camera is still releasing
+    // Android camera HAL can take ~500ms to release the previous sensor
     if (name === 'NotReadableError' || name === 'AbortError') {
-      await sleep(350);
+      await sleep(500);
       try {
         return await mediaDevices.getUserMedia({
           video: { facingMode: { exact: mode } },
           audio: false,
         });
       } catch {
-        // Continue to enumerateDevices / ideal fallback below
+        // Continue to device enumeration fallback
       }
     }
+  }
 
-    if (typeof mediaDevices.enumerateDevices === 'function') {
-      try {
-        const devices = await mediaDevices.enumerateDevices();
-        const cameras = devices.filter((d) => d.kind === 'videoinput');
-        const pattern =
-          mode === 'environment'
-            ? /back|rear|environment/i
-            : /front|user|selfie|facetime/i;
-        const matched = cameras.find((d) => pattern.test(d.label));
-        const fallbackDevice =
-          matched ?? (mode === 'environment' && cameras.length > 1 ? cameras[cameras.length - 1] : undefined);
+  // 2. Try matching videoinput devices in order (avoid picking rear depth/macro sensors last)
+  if (typeof mediaDevices.enumerateDevices === 'function') {
+    try {
+      const devices = await mediaDevices.enumerateDevices();
+      const cameras = devices.filter((d) => d.kind === 'videoinput');
+      const pattern =
+        mode === 'environment'
+          ? /back|rear|environment/i
+          : /front|user|selfie|facetime/i;
 
-        if (fallbackDevice?.deviceId) {
+      const prioritized = [
+        ...cameras.filter((d) => pattern.test(d.label)),
+        ...cameras.filter((d) => !pattern.test(d.label)),
+      ];
+
+      for (const device of prioritized) {
+        if (!device.deviceId) {
+          continue;
+        }
+        try {
           return await mediaDevices.getUserMedia({
-            video: {
-              deviceId: { exact: fallbackDevice.deviceId },
-              width: { ideal: 640 },
-              height: { ideal: 480 },
-            },
+            video: { deviceId: { exact: device.deviceId } },
             audio: false,
           });
+        } catch {
+          // Try next camera sensor
         }
-      } catch {
-        // Fall through to ideal facingMode fallback
       }
+    } catch {
+      // Fall through to non-exact facingMode
     }
+  }
 
+  // 3. Non-exact facingMode fallback
+  try {
     return await mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: mode },
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-      },
+      video: { facingMode: mode },
+      audio: false,
+    });
+  } catch {
+    // 4. Final generic fallback
+    return await mediaDevices.getUserMedia({
+      video: true,
       audio: false,
     });
   }
@@ -105,6 +117,9 @@ export function useWebcam() {
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
+      if (typeof videoRef.current.load === 'function') {
+        videoRef.current.load();
+      }
     }
   }, []);
 
@@ -129,8 +144,8 @@ export function useWebcam() {
       if (!isSwitch) {
         sequenceRef.current = 0;
       } else {
-        // Give mobile camera HAL time to release the previous sensor before opening the new one
-        await sleep(250);
+        // Allow Android camera HAL to release the active sensor before opening the other one
+        await sleep(500);
       }
 
       try {
@@ -158,6 +173,11 @@ export function useWebcam() {
         } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
           setStatus('unavailable');
           setErrorMessage('No camera device was found on this system.');
+        } else if (name === 'NotReadableError') {
+          setStatus('error');
+          setErrorMessage(
+            'Could not start video source. Close any other app or PC link (like Phone Link) using your camera, then try again.',
+          );
         } else {
           setStatus('error');
           setErrorMessage(
