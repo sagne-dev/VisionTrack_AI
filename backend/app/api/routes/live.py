@@ -69,7 +69,20 @@ async def live_websocket(websocket: WebSocket) -> None:
     detector: DetectionService = websocket.app.state.detector
     session_manager: TrackerSessionManager = websocket.app.state.tracker_sessions
     session_id = f"ws_{uuid4().hex}"
-    tracker: ObjectTracker = session_manager.create_session(session_id)
+    try:
+        tracker: ObjectTracker = await run_in_threadpool(
+            session_manager.create_session, session_id
+        )
+    except Exception:
+        await _send_json_safe(
+            websocket,
+            LiveErrorMessage(
+                code="PROCESSING_FAILED",
+                message="Unable to initialize live tracking session.",
+            ).model_dump(),
+        )
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR)
+        return
 
     state = _SessionState(confidence_threshold=settings.confidence_threshold)
     # Bounded single-slot queue: latest-frame-wins prevents unbounded backlog under CPU load.
@@ -211,7 +224,7 @@ async def live_websocket(websocket: WebSocket) -> None:
 
         annotated = annotate_frame(
             decoded.image,
-            tracking_res.tracks,
+            tracking_res.tracks or detections,
             trails=tracking_res.trails if state.show_trails else None,
         )
         annotated_b64 = encode_jpeg_base64(annotated)
