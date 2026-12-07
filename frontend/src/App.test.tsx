@@ -252,7 +252,7 @@ describe('App Phase 1 & 2 workflows', () => {
       expect(getUserMediaMock).toHaveBeenLastCalledWith(
         expect.objectContaining({
           video: expect.objectContaining({
-            facingMode: { ideal: 'environment' },
+            facingMode: { exact: 'environment' },
           }),
         }),
       );

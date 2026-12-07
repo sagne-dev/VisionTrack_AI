@@ -17,6 +17,75 @@ export interface CapturedFrame {
   dataUrl: string;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function acquireCameraStream(mode: CameraFacingMode): Promise<MediaStream> {
+  const mediaDevices = navigator.mediaDevices;
+  try {
+    return await mediaDevices.getUserMedia({
+      video: {
+        facingMode: { exact: mode },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+      },
+      audio: false,
+    });
+  } catch (err: unknown) {
+    const name = err instanceof DOMException ? err.name : '';
+
+    // Android Chrome often throws NotReadableError if the previous camera is still releasing
+    if (name === 'NotReadableError' || name === 'AbortError') {
+      await sleep(350);
+      try {
+        return await mediaDevices.getUserMedia({
+          video: { facingMode: { exact: mode } },
+          audio: false,
+        });
+      } catch {
+        // Continue to enumerateDevices / ideal fallback below
+      }
+    }
+
+    if (typeof mediaDevices.enumerateDevices === 'function') {
+      try {
+        const devices = await mediaDevices.enumerateDevices();
+        const cameras = devices.filter((d) => d.kind === 'videoinput');
+        const pattern =
+          mode === 'environment'
+            ? /back|rear|environment/i
+            : /front|user|selfie|facetime/i;
+        const matched = cameras.find((d) => pattern.test(d.label));
+        const fallbackDevice =
+          matched ?? (mode === 'environment' && cameras.length > 1 ? cameras[cameras.length - 1] : undefined);
+
+        if (fallbackDevice?.deviceId) {
+          return await mediaDevices.getUserMedia({
+            video: {
+              deviceId: { exact: fallbackDevice.deviceId },
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+            },
+            audio: false,
+          });
+        }
+      } catch {
+        // Fall through to ideal facingMode fallback
+      }
+    }
+
+    return await mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: mode },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+      },
+      audio: false,
+    });
+  }
+}
+
 export function useWebcam() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -59,17 +128,13 @@ export function useWebcam() {
       setErrorMessage(null);
       if (!isSwitch) {
         sequenceRef.current = 0;
+      } else {
+        // Give mobile camera HAL time to release the previous sensor before opening the new one
+        await sleep(250);
       }
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: mode },
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-          },
-          audio: false,
-        });
+        const stream = await acquireCameraStream(mode);
 
         streamRef.current = stream;
         if (videoRef.current) {
