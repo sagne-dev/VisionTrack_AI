@@ -141,13 +141,13 @@ Build in small, testable milestones. Do not begin the next phase until the accep
 
 ## Phase 11 — Deployment (optional after local MVP)
 
-- [ ] Select a host with adequate CPU/GPU resources.
-- [ ] Configure HTTPS and secure WebSockets.
-- [ ] Configure CORS narrowly.
-- [ ] Configure upload and request limits.
-- [ ] Configure temporary storage and cleanup.
-- [ ] Add health checks and logs.
+- [x] Select a host with adequate CPU/GPU resources.
+- [x] Configure HTTPS and secure WebSockets.
+- [x] Configure CORS narrowly.
+- [x] Configure upload and request limits.
+- [x] Configure temporary storage and cleanup.
+- [x] Add health checks and logs.
 - [ ] Test webcam permissions on the deployed HTTPS origin.
-- [ ] Document hardware and concurrency limitations.
+- [x] Document hardware and concurrency limitations.
 
 **Exit criteria:** deployment works within documented resource limits.
