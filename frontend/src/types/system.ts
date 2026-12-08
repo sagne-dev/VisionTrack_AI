@@ -128,7 +128,7 @@ export interface VideoJobStatusResponse {
 
 export type ConnectionStatus = 'loading' | 'connected' | 'error';
 
-export type WorkspaceTab = 'overview' | 'live' | 'upload' | 'settings';
+export type WorkspaceTab = 'home' | 'overview' | 'live' | 'upload' | 'settings';
 
 export interface DetectionSettings {
   confidenceThreshold: number;

@@ -85,6 +85,24 @@ afterEach(() => {
 });
 
 describe('App Phase 1 & 2 workflows', () => {
+  it('renders landing page hero video background and navigates to workspaces', async () => {
+    vi.stubGlobal('fetch', stubHealthyBackend());
+
+    render(<App />);
+
+    const heroImg = screen.getByAltText(
+      /Computer vision object detection and tracking walk through Times Square/i,
+    );
+    expect(heroImg).toHaveAttribute('src', '/hero-times-square.gif');
+    expect(screen.getByRole('button', { name: /Launch Live Camera/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Analyze Uploaded Video/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /System Dashboard/i }));
+    await waitFor(() => {
+      expect(screen.getByText('100 MB')).toBeInTheDocument();
+    });
+  }, 10000);
+
   it('displays connected status and public config when backend responds', async () => {
     vi.stubGlobal('fetch', stubHealthyBackend());
 
@@ -96,6 +114,7 @@ describe('App Phase 1 & 2 workflows', () => {
       expect(screen.getByText(/API Connected · v0\.1\.0/i)).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
     expect(screen.getByText('100 MB')).toBeInTheDocument();
     expect(screen.getByText('0.50')).toBeInTheDocument();
   });
@@ -105,6 +124,7 @@ describe('App Phase 1 & 2 workflows', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
 
     await waitFor(() => {
       expect(screen.getByText(/API Offline/i)).toBeInTheDocument();
@@ -130,7 +150,7 @@ describe('App Phase 1 & 2 workflows', () => {
     });
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Live Camera/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Live Camera' }));
 
     fireEvent.click(screen.getByRole('button', { name: /Start Camera/i }));
 
@@ -202,7 +222,7 @@ describe('App Phase 1 & 2 workflows', () => {
     });
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Live Camera/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Live Camera' }));
     fireEvent.click(screen.getByRole('button', { name: /Start Camera/i }));
 
     await waitFor(() => {

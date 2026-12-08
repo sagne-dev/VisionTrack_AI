@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Header } from './components/Header';
+import { LandingPage } from './components/LandingPage';
 import { LiveCameraWorkspace } from './components/LiveCameraWorkspace';
 import { OverviewPanel } from './components/OverviewPanel';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -14,7 +15,7 @@ const DEFAULT_SETTINGS: DetectionSettings = {
 };
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('home');
   const healthState = useBackendHealth();
   const [settings, setSettings] = useState<DetectionSettings>(DEFAULT_SETTINGS);
   const [hasCustomizedConfidence, setHasCustomizedConfidence] = useState(false);
@@ -55,36 +56,42 @@ export function App() {
         onRefreshHealth={healthState.refresh}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {activeTab === 'overview' && (
-          <OverviewPanel healthState={healthState} onNavigate={setActiveTab} />
-        )}
+      {activeTab === 'home' ? (
+        <main>
+          <LandingPage healthState={healthState} onNavigate={setActiveTab} />
+        </main>
+      ) : (
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          {activeTab === 'overview' && (
+            <OverviewPanel healthState={healthState} onNavigate={setActiveTab} />
+          )}
 
-        {activeTab === 'live' && (
-          <LiveCameraWorkspace
-            config={healthState.config}
-            settings={settings}
-            onUpdateSettings={handleUpdateSettings}
-          />
-        )}
+          {activeTab === 'live' && (
+            <LiveCameraWorkspace
+              config={healthState.config}
+              settings={settings}
+              onUpdateSettings={handleUpdateSettings}
+            />
+          )}
 
-        {activeTab === 'upload' && (
-          <VideoUploadWorkspace
-            config={healthState.config}
-            settings={settings}
-            onUpdateSettings={handleUpdateSettings}
-          />
-        )}
+          {activeTab === 'upload' && (
+            <VideoUploadWorkspace
+              config={healthState.config}
+              settings={settings}
+              onUpdateSettings={handleUpdateSettings}
+            />
+          )}
 
-        {activeTab === 'settings' && (
-          <SettingsPanel
-            settings={settings}
-            config={healthState.config}
-            onChange={handleUpdateSettings}
-            onReset={handleResetSettings}
-          />
-        )}
-      </main>
+          {activeTab === 'settings' && (
+            <SettingsPanel
+              settings={settings}
+              config={healthState.config}
+              onChange={handleUpdateSettings}
+              onReset={handleResetSettings}
+            />
+          )}
+        </main>
+      )}
     </div>
   );
 }
