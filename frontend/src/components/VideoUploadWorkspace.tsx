@@ -1,13 +1,5 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Download,
-  FileVideo,
-  Loader2,
-  Play,
-  Upload,
-} from 'lucide-react';
+import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
+import { ArrowDown, Download, Loader2, Play, X } from 'lucide-react';
 import {
   createVideoJob,
   getVideoJobDownloadUrl,
@@ -18,6 +10,7 @@ import type {
   PublicConfigResponse,
   VideoJobStatusResponse,
 } from '../types/system';
+import { Alert, Button, PageHeader, Panel, Slider, Stat, StatusDot, TextField } from './ui';
 
 interface VideoUploadWorkspaceProps {
   config: PublicConfigResponse | null;
@@ -26,6 +19,13 @@ interface VideoUploadWorkspaceProps {
 }
 
 const DEFAULT_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
+const STAGES = ['queued', 'processing', 'completed'] as const;
+
+function formatBytes(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+    : `${(bytes / 1024).toFixed(1)} KB`;
+}
 
 export function VideoUploadWorkspace({
   config,
@@ -38,13 +38,13 @@ export function VideoUploadWorkspace({
   const { confidenceThreshold: confidence, classFilterText: classFilter } = settings;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [downloadToken, setDownloadToken] = useState<string | null>(null);
   const [jobStatus, setJobStatus] = useState<VideoJobStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
+  const acceptFile = (file: File | null) => {
     setJobId(null);
     setDownloadToken(null);
     setJobStatus(null);
@@ -71,6 +71,17 @@ export function VideoUploadWorkspace({
     }
 
     setSelectedFile(file);
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    acceptFile(event.target.files?.[0] ?? null);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    if (isRunning) return;
+    acceptFile(event.dataTransfer.files?.[0] ?? null);
   };
 
   const handleProcessVideo = async () => {
@@ -154,215 +165,256 @@ export function VideoUploadWorkspace({
     jobId && downloadToken && jobStatus?.download_ready
       ? getVideoJobDownloadUrl(jobId, downloadToken)
       : null;
+  const stageIndex = jobStatus ? STAGES.indexOf(jobStatus.status as (typeof STAGES)[number]) : -1;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <section className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/60 p-6 lg:col-span-2">
-        <div>
-          <h2 className="text-lg font-semibold text-white">Uploaded Video Processing</h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Processes frames sequentially with YOLO + isolated Deep SORT tracking, generates an
-            annotated MP4 output, and removes temporary files after retention expiry.
+    <div className="space-y-14">
+      <PageHeader
+        index="03"
+        section="Upload"
+        title={
+          <>
+            Uploaded video
+            <br />
+            <span className="text-white/35">processing.</span>
+          </>
+        }
+        description="Every frame runs through YOLO11n and an isolated Deep SORT tracker in order. You get back an annotated MP4 and a summary; temporary files are deleted automatically."
+        aside={
+          <p className="font-mono text-[11px] tracking-[0.12em] text-white/40 uppercase">
+            Max {maxUploadMb} MB · {allowedExtensions.join(' ')}
           </p>
-        </div>
+        }
+      />
 
-        <label
-          htmlFor="video-upload-input"
-          className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-8 text-center transition hover:border-cyan-500/60"
-        >
-          <Upload className="h-8 w-8 text-cyan-400" aria-hidden="true" />
-          <span className="mt-3 text-sm font-medium text-white">
-            {selectedFile ? selectedFile.name : 'Select a video file to process'}
-          </span>
-          <span className="mt-1 text-xs text-slate-400">
-            Supported: {allowedExtensions.join(', ')} · Max {maxUploadMb} MB
-          </span>
-          <input
-            id="video-upload-input"
-            type="file"
-            accept={allowedExtensions.join(',')}
-            onChange={handleFileChange}
-            className="sr-only"
-          />
-        </label>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <label htmlFor="upload-confidence-slider" className="text-slate-300">
-                Confidence Threshold
-              </label>
-              <span className="font-mono text-cyan-300">{confidence.toFixed(2)}</span>
-            </div>
-            <input
-              id="upload-confidence-slider"
-              type="range"
-              min={0.05}
-              max={0.95}
-              step={0.05}
-              value={confidence}
-              onChange={(e) =>
-                onUpdateSettings({
-                  ...settings,
-                  confidenceThreshold: Number(e.target.value),
-                })
-              }
-              className="mt-2 w-full accent-cyan-400"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="upload-class-filter" className="block text-xs text-slate-300">
-              Class Filter (comma-separated, optional)
-            </label>
-            <input
-              id="upload-class-filter"
-              type="text"
-              value={classFilter}
-              onChange={(e) =>
-                onUpdateSettings({
-                  ...settings,
-                  classFilterText: e.target.value,
-                })
-              }
-              placeholder="e.g. person, car"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {selectedFile && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-3">
-              <FileVideo className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-white">{selectedFile.name}</p>
-                <p className="text-xs text-slate-400">
-                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void handleProcessVideo()}
-              disabled={isRunning}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-            >
-              {isRunning ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Play className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{isRunning ? 'Processing...' : 'Process Video'}</span>
-            </button>
-          </div>
-        )}
-
-        {jobStatus && (
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium capitalize text-slate-200">
-                Status: {jobStatus.status}
-              </span>
-              <span className="font-mono text-cyan-300">{jobStatus.progress}%</span>
-            </div>
-            <div
-              role="progressbar"
-              aria-valuenow={jobStatus.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
-            >
-              <div
-                className="h-full bg-cyan-400 transition-all"
-                style={{ width: `${jobStatus.progress}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="flex items-center gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200"
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section className="min-w-0 space-y-10">
+          {/* Drop zone */}
+          <label
+            htmlFor="video-upload-input"
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!isRunning) setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`group relative flex min-h-[22rem] cursor-pointer flex-col justify-between overflow-hidden border p-8 transition duration-500 md:p-10 ${
+              isDragging
+                ? 'border-white bg-white/[0.06]'
+                : 'border-white/15 hover:border-white/40 hover:bg-white/[0.02]'
+            }`}
           >
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
-      </section>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_80%)]"
+            />
+            <div className="relative flex items-start justify-between font-mono text-[11px] tracking-[0.14em] text-white/40 uppercase">
+              <span>{selectedFile ? 'Ready' : isDragging ? 'Release to drop' : 'Source file'}</span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 text-white transition duration-500 group-hover:border-white group-hover:bg-white group-hover:text-black">
+                <ArrowDown className="h-5 w-5" aria-hidden="true" />
+              </span>
+            </div>
 
-      <aside className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <h3 className="text-sm font-semibold text-white">Processing Summary</h3>
+            <div className="relative">
+              <span className="block truncate text-[clamp(1.75rem,3.5vw,3rem)] leading-[1.05] font-medium tracking-[-0.035em] text-white">
+                {selectedFile ? selectedFile.name : 'Select a video file to process'}
+              </span>
+              <span className="mt-4 block text-sm text-white/45">
+                {selectedFile
+                  ? `${formatBytes(selectedFile.size)} · click to choose a different file`
+                  : 'Drag and drop a clip here, or click to browse.'}
+              </span>
+            </div>
 
-        {summary ? (
-          <div className="space-y-4">
-            <dl className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                <dt className="flex items-center gap-1.5 text-slate-400">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>Frames Processed</span>
-                </dt>
-                <dd className="font-mono text-emerald-300">
-                  {summary.processed_frames}
-                  {summary.total_frames ? ` / ${summary.total_frames}` : ''}
-                </dd>
-              </div>
-              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                <dt className="text-slate-400">Resolution / FPS</dt>
-                <dd className="font-mono text-slate-200">
-                  {summary.width} × {summary.height} · {summary.fps} fps
-                </dd>
-              </div>
-              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                <dt className="text-slate-400">Unique Tracks</dt>
-                <dd className="font-mono text-slate-200">{summary.cumulative_unique_tracks}</dd>
-              </div>
-              <div className="flex justify-between border-b border-slate-800/70 pb-1.5">
-                <dt className="text-slate-400">Avg Inference</dt>
-                <dd className="font-mono text-slate-200">{summary.avg_inference_ms} ms</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Avg Tracking</dt>
-                <dd className="font-mono text-slate-200">{summary.avg_tracking_ms} ms</dd>
-              </div>
-            </dl>
+            <input
+              id="video-upload-input"
+              type="file"
+              accept={allowedExtensions.join(',')}
+              onChange={handleFileChange}
+              disabled={isRunning}
+              className="sr-only"
+            />
+          </label>
 
-            {Object.keys(summary.class_counts).length > 0 && (
-              <div>
-                <h4 className="text-xs font-medium text-slate-300">Tracked Objects by Class</h4>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {Object.entries(summary.class_counts).map(([clsName, count]) => (
+          {error && <Alert>{error}</Alert>}
+
+          {/* Action bar */}
+          {selectedFile && (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-y border-white/10 py-5">
+              <div className="flex items-center gap-4 font-mono text-xs text-white/50">
+                <span>Confidence {confidence.toFixed(2)}</span>
+                <span className="h-3 w-px bg-white/20" aria-hidden="true" />
+                <span>{classFilter.trim() ? `Classes: ${classFilter}` : 'All classes'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {!isRunning && (
+                  <Button variant="ghost" size="sm" onClick={() => acceptFile(null)}>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span>Clear</span>
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  onClick={() => void handleProcessVideo()}
+                  disabled={isRunning}
+                >
+                  {isRunning ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>{isRunning ? 'Processing...' : 'Process Video'}</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Progress */}
+          {jobStatus && (
+            <section aria-label="Job progress" className="space-y-6">
+              <div className="flex items-end justify-between gap-6">
+                <ol className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] tracking-[0.14em] uppercase">
+                  {STAGES.map((stage, i) => (
                     <li
-                      key={clsName}
-                      className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                      key={stage}
+                      className={`flex items-center gap-2 ${
+                        jobStatus.status === 'failed'
+                          ? 'text-white/30'
+                          : i <= stageIndex
+                            ? 'text-white'
+                            : 'text-white/30'
+                      }`}
                     >
-                      {clsName}: <span className="font-mono text-cyan-300">{count}</span>
+                      <StatusDot
+                        tone={
+                          i < stageIndex || jobStatus.status === 'completed'
+                            ? 'live'
+                            : i === stageIndex
+                              ? 'pending'
+                              : 'idle'
+                        }
+                      />
+                      {stage}
                     </li>
                   ))}
-                </ul>
+                  {jobStatus.status === 'failed' && (
+                    <li className="flex items-center gap-2 text-white">
+                      <StatusDot tone="error" />
+                      failed
+                    </li>
+                  )}
+                </ol>
+                <p className="text-6xl leading-none font-light tracking-[-0.06em] text-white tabular-nums md:text-7xl">
+                  {jobStatus.progress}
+                  <span className="text-2xl text-white/35">%</span>
+                </p>
               </div>
-            )}
-
-            {downloadUrl && (
-              <a
-                href={downloadUrl}
-                download
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              <div
+                role="progressbar"
+                aria-label={`Status: ${jobStatus.status}`}
+                aria-valuenow={jobStatus.progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-px w-full bg-white/15"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download Annotated Video</span>
-              </a>
+                <div
+                  className="h-px bg-white transition-[width] duration-700 ease-out"
+                  style={{ width: `${jobStatus.progress}%` }}
+                />
+              </div>
+            </section>
+          )}
+        </section>
+
+        {/* Rail */}
+        <aside className="space-y-12">
+          <Panel title="Detection controls">
+            <div className="space-y-8">
+              <Slider
+                id="upload-confidence-slider"
+                label="Confidence Threshold"
+                value={confidence}
+                min={0.05}
+                max={0.95}
+                step={0.05}
+                onChange={(v) => onUpdateSettings({ ...settings, confidenceThreshold: v })}
+              />
+              <TextField
+                id="upload-class-filter"
+                label="Class Filter (comma-separated, optional)"
+                value={classFilter}
+                onChange={(e) => onUpdateSettings({ ...settings, classFilterText: e.target.value })}
+                placeholder="person, car"
+              />
+            </div>
+          </Panel>
+
+          <Panel title="Processing Summary" meta={summary ? 'Complete' : 'Awaiting job'}>
+            {summary ? (
+              <div className="space-y-10">
+                <div className="grid grid-cols-2 gap-6">
+                  <Stat
+                    label="Frames processed"
+                    value={`${summary.processed_frames}${summary.total_frames ? ` / ${summary.total_frames}` : ''}`}
+                  />
+                  <Stat label="Unique tracks" value={summary.cumulative_unique_tracks} />
+                </div>
+
+                <dl className="divide-y divide-white/[0.07] border-y border-white/10 text-xs">
+                  {[
+                    ['Resolution', `${summary.width} × ${summary.height}`],
+                    ['Frame rate', `${summary.fps} fps`],
+                    ['Avg inference', `${summary.avg_inference_ms} ms`],
+                    ['Avg tracking', `${summary.avg_tracking_ms} ms`],
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between py-3">
+                      <dt className="text-white/50">{k}</dt>
+                      <dd className="font-mono text-white tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {Object.keys(summary.class_counts).length > 0 && (
+                  <div>
+                    <h4 className="font-mono text-[10.5px] tracking-[0.14em] text-white/45 uppercase">
+                      Tracked objects by class
+                    </h4>
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                      {Object.entries(summary.class_counts).map(([clsName, count]) => (
+                        <li
+                          key={clsName}
+                          className="flex items-center gap-2 border border-white/15 px-2.5 py-1 font-mono text-xs text-white/70"
+                        >
+                          {clsName}
+                          <span className="text-white">{count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {downloadUrl && (
+                  <a
+                    href={downloadUrl}
+                    download
+                    className="group flex h-14 w-full items-center justify-between rounded-full bg-white pr-2 pl-6 text-sm font-medium text-black transition hover:bg-white/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
+                  >
+                    <span>Download Annotated Video</span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white transition duration-500 group-hover:translate-y-0.5">
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-white/40">
+                Choose a supported file and press Process Video. Frame counts, timings and a
+                download link appear here when the job completes.
+              </p>
             )}
-          </div>
-        ) : (
-          <p className="text-xs text-slate-500">
-            Select a supported video file and click Process Video to run sequential detection,
-            Deep SORT tracking, and annotated MP4 export.
-          </p>
-        )}
-      </aside>
+          </Panel>
+        </aside>
+      </div>
     </div>
   );
 }

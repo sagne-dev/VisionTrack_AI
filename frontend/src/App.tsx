@@ -29,6 +29,16 @@ export function App() {
     }
   }, [healthState.config, hasCustomizedConfidence]);
 
+  useEffect(() => {
+    if (typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: 0 });
+      } catch {
+        /* jsdom does not implement scrollTo */
+      }
+    }
+  }, [activeTab]);
+
   const handleUpdateSettings = (next: DetectionSettings) => {
     if (next.confidenceThreshold !== settings.confidenceThreshold) {
       setHasCustomizedConfidence(true);
@@ -46,7 +56,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="grain relative min-h-screen bg-ink text-white">
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -61,7 +71,7 @@ export function App() {
           <LandingPage healthState={healthState} onNavigate={setActiveTab} />
         </main>
       ) : (
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <main key={activeTab} className="mx-auto max-w-7xl animate-rise px-6 pt-14 pb-32 md:pt-20">
           {activeTab === 'overview' && (
             <OverviewPanel healthState={healthState} onNavigate={setActiveTab} />
           )}

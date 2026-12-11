@@ -1,5 +1,7 @@
-import { RotateCcw, SlidersHorizontal, Smartphone } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
 import type { DetectionSettings, PublicConfigResponse } from '../types/system';
+import { Button, PageHeader, Slider, TextField, Toggle } from './ui';
 
 interface SettingsPanelProps {
   settings: DetectionSettings;
@@ -21,12 +23,30 @@ const COMMON_COCO_CLASSES = [
   'cell phone',
 ];
 
-export function SettingsPanel({
-  settings,
-  config,
-  onChange,
-  onReset,
-}: SettingsPanelProps) {
+function Row({
+  index,
+  title,
+  description,
+  children,
+}: {
+  index: string;
+  title: string;
+  description: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-8 border-t border-white/10 py-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-16">
+      <div>
+        <p className="font-mono text-[11px] text-white/35">{index}</p>
+        <h3 className="mt-3 text-xl font-medium tracking-[-0.02em] text-white">{title}</h3>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/45">{description}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+export function SettingsPanel({ settings, config, onChange, onReset }: SettingsPanelProps) {
   const activeClasses = settings.classFilterText
     .split(',')
     .map((s) => s.trim().toLowerCase())
@@ -43,142 +63,131 @@ export function SettingsPanel({
     });
   };
 
+  const backendDefault = (config?.default_confidence_threshold ?? 0.5).toFixed(2);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <section className="space-y-6 rounded-xl border border-slate-800 bg-slate-900/60 p-6 lg:col-span-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-            <div>
-              <h2 className="text-lg font-semibold text-white">
-                Detection &amp; Tracking Settings
-              </h2>
-              <p className="text-xs text-slate-400">
-                Shared across Live Camera and Video Upload workspaces.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+    <div className="space-y-6">
+      <PageHeader
+        index="04"
+        section="Settings"
+        title={
+          <>
+            Detection &amp; Tracking{' '}
+            <br className="hidden sm:block" />
+            Settings
+          </>
+        }
+        description="Shared across the Live Camera and Video Upload workspaces. Changes apply to the next frame or job."
+        aside={
+          <Button onClick={onReset}>
+            <RotateCcw
+              className="h-4 w-4 transition-transform duration-500 group-hover:-rotate-180"
+              aria-hidden="true"
+            />
             <span>Reset Defaults</span>
-          </button>
-        </div>
+          </Button>
+        }
+      />
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <label htmlFor="settings-confidence" className="font-medium text-slate-200">
-              Confidence Threshold
-            </label>
-            <span className="font-mono text-cyan-300">
-              {settings.confidenceThreshold.toFixed(2)}
-            </span>
-          </div>
-          <input
+      <div className="border-b border-white/10">
+        <Row
+          index="01"
+          title="Confidence"
+          description={
+            <>
+              Higher values cut false positives; lower values catch small or partly hidden
+              objects. Backend default <span className="font-mono text-white/70">{backendDefault}</span>.
+            </>
+          }
+        >
+          <Slider
             id="settings-confidence"
-            type="range"
+            label="Confidence Threshold"
+            value={settings.confidenceThreshold}
             min={0.05}
             max={0.95}
             step={0.05}
-            value={settings.confidenceThreshold}
-            onChange={(e) =>
-              onChange({
-                ...settings,
-                confidenceThreshold: Number(e.target.value),
-              })
-            }
-            className="w-full accent-cyan-400"
+            onChange={(v) => onChange({ ...settings, confidenceThreshold: v })}
           />
-          <p className="text-xs text-slate-500">
-            Higher values reduce false positives; lower values increase recall on small or
-            partially occluded objects. Backend default:{' '}
-            {(config?.default_confidence_threshold ?? 0.5).toFixed(2)}.
-          </p>
-        </div>
+        </Row>
 
-        <div className="space-y-3">
-          <div>
-            <label
-              htmlFor="settings-class-filter"
-              className="block text-sm font-medium text-slate-200"
-            >
-              Class Filter (optional)
-            </label>
-            <p className="text-xs text-slate-500">
-              Leave empty to detect all 80 COCO classes, or select/enter specific classes.
-            </p>
-            <input
+        <Row
+          index="02"
+          title="Classes"
+          description="Leave empty to detect all 80 COCO classes, or narrow the detector to the objects you care about."
+        >
+          <div className="space-y-8">
+            <TextField
               id="settings-class-filter"
-              type="text"
+              label="Class Filter (optional)"
               value={settings.classFilterText}
-              onChange={(e) =>
-                onChange({ ...settings, classFilterText: e.target.value })
-              }
-              placeholder="e.g. person, car, bottle"
-              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+              onChange={(e) => onChange({ ...settings, classFilterText: e.target.value })}
+              placeholder="person, car, bottle"
             />
+            <div>
+              <p className="font-mono text-[10.5px] tracking-[0.14em] text-white/40 uppercase">
+                Quick presets
+              </p>
+              <div
+                className="mt-4 flex flex-wrap gap-2"
+                role="group"
+                aria-label="Common COCO class presets"
+              >
+                {COMMON_COCO_CLASSES.map((clsName) => {
+                  const selected = activeClasses.includes(clsName);
+                  return (
+                    <button
+                      key={clsName}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleClassChip(clsName)}
+                      className={`h-9 rounded-full border px-4 text-[13px] transition duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                        selected
+                          ? 'border-white bg-white text-black'
+                          : 'border-white/15 text-white/60 hover:border-white/40 hover:text-white'
+                      }`}
+                    >
+                      {clsName}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
+        </Row>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Common COCO class presets">
-            {COMMON_COCO_CLASSES.map((clsName) => {
-              const selected = activeClasses.includes(clsName);
-              return (
-                <button
-                  key={clsName}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => toggleClassChip(clsName)}
-                  className={`rounded-md border px-2.5 py-1 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-                    selected
-                      ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-200'
-                      : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                  }`}
-                >
-                  {clsName}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-          <div>
-            <span className="block text-sm font-medium text-slate-200">
-              Live Trajectory Trails
-            </span>
-            <span className="block text-xs text-slate-500">
-              Draw recent motion paths for confirmed Deep SORT tracks in live mode.
-            </span>
-          </div>
-          <input
-            type="checkbox"
+        <Row
+          index="03"
+          title="Trails"
+          description="Draw the recent motion path behind each confirmed track in live mode — up to 25 points."
+        >
+          <Toggle
+            label="Live Trajectory Trails"
+            description="Applies to the live workspace only."
             checked={settings.showTrails}
-            onChange={(e) =>
-              onChange({ ...settings, showTrails: e.target.checked })
-            }
-            className="h-4 w-4 accent-cyan-400"
+            onChange={(checked) => onChange({ ...settings, showTrails: checked })}
           />
-        </label>
-      </section>
+        </Row>
 
-      <aside className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Smartphone className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-          <h3>Mobile &amp; Hardware Notes</h3>
-        </div>
-        <p className="text-xs leading-relaxed text-slate-400">
-          Live inference runs on the backend server. On CPU-only hosts, frame rate is
-          automatically bounded by single-slot backpressure to prevent queue buildup.
-        </p>
-        <p className="text-xs leading-relaxed text-slate-400">
-          On mobile browsers, camera access requires HTTPS (except localhost), and
-          continuous JPEG streaming increases battery and bandwidth usage.
-        </p>
-      </aside>
+        <Row
+          index="04"
+          title="Hardware"
+          description="Notes on running the pipeline across devices."
+        >
+          <ul className="space-y-5 text-sm leading-relaxed text-white/55">
+            <li className="flex gap-4">
+              <span className="font-mono text-white/30">—</span>
+              Inference runs on the backend. On CPU-only hosts, single-slot backpressure bounds
+              the frame rate so queues never build up.
+            </li>
+            <li className="flex gap-4">
+              <span className="font-mono text-white/30">—</span>
+              Mobile browsers need HTTPS for camera access (localhost excepted). Continuous JPEG
+              streaming costs battery and bandwidth.
+            </li>
+          </ul>
+        </Row>
+      </div>
     </div>
   );
 }

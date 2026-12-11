@@ -1,4 +1,4 @@
-import { Eye, Home, LayoutDashboard, SlidersHorizontal, Upload, Video } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { ConnectionStatus, WorkspaceTab } from '../types/system';
 import { HealthBadge } from './HealthBadge';
 
@@ -11,12 +11,12 @@ interface HeaderProps {
   onRefreshHealth: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string; icon: typeof LayoutDashboard }> = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'live', label: 'Live Camera', icon: Video },
-  { id: 'upload', label: 'Video Upload', icon: Upload },
-  { id: 'settings', label: 'Settings', icon: SlidersHorizontal },
+const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: 'home', label: 'Home' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'live', label: 'Live Camera' },
+  { id: 'upload', label: 'Video Upload' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export function Header({
@@ -27,29 +27,49 @@ export function Header({
   error,
   onRefreshHealth,
 }: HeaderProps) {
+  // On the landing page the header floats transparently over the hero footage.
+  // Once the user scrolls past the hero top it turns solid so the nav stays readable.
+  const isHome = activeTab === 'home';
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!isHome) return;
+    const onScroll = () => setScrolled(window.scrollY > 80);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isHome]);
+
+  const overlay = isHome && !scrolled;
+
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header
+      className={
+        `${isHome ? 'fixed inset-x-0' : 'sticky'} top-0 z-30 border-b transition-[background-color,border-color] duration-500 ${
+          overlay
+            ? 'border-transparent bg-transparent'
+            : 'border-white/10 bg-[#050505]/95 backdrop-blur-xl'
+        }`
+      }
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
         <button
           type="button"
           onClick={() => onSelectTab('home')}
-          className="flex items-center gap-3 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-            <Eye className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-white">
-              VisionTrack AI
-            </h1>
-            <p className="text-xs text-slate-400">
-              Object Detection &amp; Deep SORT Tracking
-            </p>
-          </div>
+          <h1 className="text-lg font-semibold tracking-[-0.01em] text-white">
+            VisionTrack<sup className="ml-0.5 text-[10px] font-medium tracking-[0.1em] text-white/70">AI</sup>
+          </h1>
         </button>
 
-        <nav aria-label="Workspace navigation" className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-1">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+        <nav
+          aria-label="Workspace navigation"
+          className={`order-last flex w-full items-center gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border px-2 py-1.5 lg:order-none lg:w-auto ${
+            overlay ? 'border-white/30 bg-black/10 backdrop-blur-sm' : 'border-white/10 bg-white/[0.03]'
+          }`}
+        >
+          {NAV_ITEMS.map(({ id, label }) => {
             const isActive = activeTab === id;
             return (
               <button
@@ -57,14 +77,11 @@ export function Header({
                 type="button"
                 onClick={() => onSelectTab(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-                  isActive
-                    ? 'bg-slate-800 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                className={`shrink-0 rounded-full px-4 py-2 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  isActive ? 'bg-white text-black' : 'text-white/75 hover:text-white'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{label}</span>
+                {label}
               </button>
             );
           })}

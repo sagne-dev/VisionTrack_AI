@@ -16,10 +16,10 @@ export function HealthBadge({
 }: HealthBadgeProps) {
   const badgeStyles =
     status === 'connected'
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      ? 'border-white/30 text-white'
       : status === 'loading'
-        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-        : 'border-rose-500/30 bg-rose-500/10 text-rose-300';
+        ? 'border-white/20 text-white/70'
+        : 'border-white/20 text-white/50';
 
   return (
     <div className="flex items-center gap-2">
@@ -27,7 +27,7 @@ export function HealthBadge({
         role="status"
         aria-live="polite"
         title={error ?? undefined}
-        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${badgeStyles}`}
+        className={`inline-flex items-center gap-2 rounded-full border bg-black/20 px-3.5 py-1.5 text-[11px] font-medium tracking-[0.08em] backdrop-blur-sm ${badgeStyles}`}
       >
         {status === 'connected' && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
         {status === 'loading' && (
@@ -45,7 +45,7 @@ export function HealthBadge({
         type="button"
         onClick={onRefresh}
         aria-label="Refresh backend health"
-        className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="inline-flex items-center justify-center rounded-full border border-white/20 bg-black/20 p-2 text-white/70 backdrop-blur-sm transition hover:border-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

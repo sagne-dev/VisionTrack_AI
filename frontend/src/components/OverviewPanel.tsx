@@ -1,183 +1,178 @@
-import { Activity, AlertTriangle, CheckCircle2, ShieldCheck, SlidersHorizontal, Upload, Video } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { BackendHealthState } from '../hooks/useBackendHealth';
 import { getApiBaseUrl } from '../services/api';
+import { Alert, Button, PageHeader, Reveal, StatusDot } from './ui';
 
 interface OverviewPanelProps {
   healthState: BackendHealthState;
   onNavigate: (tab: 'live' | 'upload' | 'settings') => void;
 }
 
+const DESTINATIONS = [
+  {
+    tab: 'live' as const,
+    index: '02',
+    title: 'Live Webcam Detection',
+    cta: 'Open Live Workspace',
+    body: 'Browser camera over WebSockets with per-session Deep SORT tracking.',
+  },
+  {
+    tab: 'upload' as const,
+    index: '03',
+    title: 'Uploaded Video Analysis',
+    cta: 'Open Upload Workspace',
+    body: 'Sequential processing, annotated MP4 export, automatic cleanup.',
+  },
+  {
+    tab: 'settings' as const,
+    index: '04',
+    title: 'Detection Settings',
+    cta: 'Configure Settings',
+    body: 'Confidence threshold, COCO class filters and trajectory trails.',
+  },
+];
+
 export function OverviewPanel({ healthState, onNavigate }: OverviewPanelProps) {
   const { status, health, config, error, lastCheckedAt, refresh } = healthState;
 
+  const headline =
+    status === 'connected'
+      ? 'All systems operational.'
+      : status === 'loading'
+        ? 'Checking the pipeline…'
+        : 'Pipeline offline.';
+
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-xl font-semibold text-white">
-              System Overview &amp; Active Limits
-            </h2>
-            <p className="text-sm text-slate-400">
-              Backend API:{' '}
-              <code className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">
-                {getApiBaseUrl()}
-              </code>
+    <div className="space-y-20">
+      <PageHeader
+        index="01"
+        section="System"
+        title={
+          <>
+            System
+            <br />
+            <span className="text-white/35">overview.</span>
+          </>
+        }
+        description="Live health of the inference backend and the limits it enforces on every session and upload."
+        aside={
+          <div className="space-y-1.5 text-right font-mono text-[11px] text-white/40">
+            <p>
+              API <span className="text-white/80">{getApiBaseUrl()}</span>
+            </p>
+            {lastCheckedAt && <p>Last checked {lastCheckedAt}</p>}
+          </div>
+        }
+      />
+
+      {/* Status band */}
+      <section className="space-y-10">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <StatusDot
+              tone={status === 'connected' ? 'live' : status === 'loading' ? 'pending' : 'error'}
+            />
+            <p className="text-2xl font-medium tracking-[-0.02em] text-white md:text-3xl">
+              {headline}
             </p>
           </div>
-          {lastCheckedAt && (
-            <span className="text-xs text-slate-500">
-              Last checked: {lastCheckedAt}
-            </span>
+          {status === 'connected' && health && (
+            <p className="font-mono text-[11px] tracking-[0.14em] text-white/45 uppercase">
+              {health.service} · v{health.version} · {health.status}
+            </p>
           )}
         </div>
 
         {status === 'loading' && (
           <div
             aria-label="Loading backend configuration"
-            className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4"
           >
             {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className="h-24 animate-pulse rounded-lg border border-slate-800 bg-slate-950/60 p-4"
-              />
+              <div key={idx} className="h-44 animate-pulse bg-ink p-8">
+                <div className="h-2 w-20 bg-white/10" />
+                <div className="mt-8 h-10 w-24 bg-white/[0.06]" />
+              </div>
             ))}
           </div>
         )}
 
         {status === 'error' && (
-          <div
-            role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200"
+          <Alert
+            action={
+              <Button size="sm" onClick={refresh}>
+                Retry
+              </Button>
+            }
           >
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-              <span>
-                Backend unreachable ({error ?? 'Connection error'}). Ensure FastAPI is running.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={refresh}
-              className="rounded-md border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-xs font-medium text-rose-100 transition hover:bg-rose-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-            >
-              Retry
-            </button>
-          </div>
+            Backend unreachable ({error ?? 'Connection error'}). Ensure FastAPI is running.
+          </Alert>
         )}
 
         {status === 'connected' && health && config && (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                <span>Service Status</span>
-              </div>
-              <p className="mt-2 text-lg font-semibold text-white uppercase">
-                {health.status}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {health.service} v{health.version}
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Activity className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-                <span>Default Confidence</span>
-              </div>
-              <p className="mt-2 text-lg font-semibold text-white">
-                {config.default_confidence_threshold.toFixed(2)}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Configurable per session in later phases
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ShieldCheck className="h-4 w-4 text-indigo-400" aria-hidden="true" />
-                <span>Upload Limits</span>
-              </div>
-              <p className="mt-2 text-lg font-semibold text-white">
-                {config.max_upload_mb} MB
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Max {config.max_video_seconds}s / {config.max_video_frames} frames
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Upload className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                <span>Allowed Formats</span>
-              </div>
-              <p className="mt-2 text-sm font-medium text-white">
-                {config.supported_video_extensions.join(', ')}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Validated on server before decoding
-              </p>
-            </div>
-          </div>
+          <dl className="grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: 'Default confidence',
+                value: config.default_confidence_threshold.toFixed(2),
+                note: 'Adjustable per session',
+              },
+              {
+                label: 'Upload limit',
+                value: `${config.max_upload_mb} MB`,
+                note: `Max ${config.max_video_seconds}s · ${config.max_video_frames.toLocaleString()} frames`,
+              },
+              {
+                label: 'Live frame rate',
+                value: `${config.max_live_fps} fps`,
+                note: `Frames up to ${Math.round(config.max_frame_bytes / 1024)} KB`,
+              },
+              {
+                label: 'Allowed formats',
+                value: config.supported_video_extensions.length.toString(),
+                note: config.supported_video_extensions.join(' · '),
+              },
+            ].map(({ label, value, note }, i) => (
+              <Reveal key={label} delay={i * 70} className="bg-ink p-8">
+                <dt className="font-mono text-[10.5px] tracking-[0.16em] text-white/45 uppercase">
+                  {label}
+                </dt>
+                <dd className="mt-8 text-5xl font-light tracking-[-0.05em] text-white tabular-nums">
+                  {value}
+                </dd>
+                <dd className="mt-4 font-mono text-[11px] text-white/40">{note}</dd>
+              </Reveal>
+            ))}
+          </dl>
         )}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-          <div className="flex items-center gap-2.5 text-white">
-            <Video className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-            <h3 className="font-medium">Live Webcam Detection</h3>
-          </div>
-          <p className="mt-2 text-sm text-slate-400">
-            Browser camera capture over WebSockets with isolated per-session Deep SORT
-            tracking and live analytics.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('live')}
-            className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-          >
-            Open Live Workspace
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-          <div className="flex items-center gap-2.5 text-white">
-            <Upload className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-            <h3 className="font-medium">Uploaded Video Analysis</h3>
-          </div>
-          <p className="mt-2 text-sm text-slate-400">
-            Sequential frame processing, annotated MP4 export, and automatic temporary
-            file cleanup.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('upload')}
-            className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-          >
-            Open Upload Workspace
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-          <div className="flex items-center gap-2.5 text-white">
-            <SlidersHorizontal className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-            <h3 className="font-medium">Detection Settings</h3>
-          </div>
-          <p className="mt-2 text-sm text-slate-400">
-            Configure confidence thresholds, COCO class filters, and trajectory trail
-            preferences across workspaces.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-          >
-            Configure Settings
-          </button>
-        </div>
+      {/* Destinations */}
+      <section>
+        <p className="font-mono text-[11px] tracking-[0.18em] text-white/40 uppercase">
+          ( Workspaces )
+        </p>
+        <ul className="mt-8 border-b border-white/10">
+          {DESTINATIONS.map(({ tab, index, title, cta, body }, i) => (
+            <Reveal as="li" key={tab} delay={i * 60} className="border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => onNavigate(tab)}
+                aria-label={cta}
+                className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-6 py-8 text-left transition focus:outline-none focus-visible:bg-white/[0.03] md:grid-cols-[4rem_1fr_1fr_auto] md:py-10"
+              >
+                <span className="font-mono text-sm text-white/35">{index}</span>
+                <span className="text-2xl font-medium tracking-[-0.03em] text-white transition duration-500 group-hover:translate-x-2 md:text-4xl">
+                  {title}
+                </span>
+                <span className="hidden text-sm text-white/45 md:block">{body}</span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-white transition duration-500 group-hover:rotate-45 group-hover:border-white group-hover:bg-white group-hover:text-black">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </button>
+            </Reveal>
+          ))}
+        </ul>
       </section>
     </div>
   );
