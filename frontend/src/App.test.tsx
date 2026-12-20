@@ -85,15 +85,13 @@ afterEach(() => {
 });
 
 describe('App Phase 1 & 2 workflows', () => {
-  it('renders landing page hero video background and navigates to workspaces', async () => {
+  it('renders the landing hero scene and navigates to workspaces', async () => {
     vi.stubGlobal('fetch', stubHealthyBackend());
 
     render(<App />);
 
-    const heroImg = screen.getByAltText(
-      /Computer vision object detection and tracking walk through Times Square/i,
-    );
-    expect(heroImg).toHaveAttribute('src', '/hero-times-square.gif');
+    const heroImg = screen.getByAltText(/Hot-air balloons drifting over the valleys of Cappadocia/i);
+    expect(heroImg).toHaveAttribute('src', '/scenery/balloons-day.webp');
     expect(screen.getByRole('button', { name: /Launch Live Camera/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Analyze Uploaded Video/i })).toBeInTheDocument();
 

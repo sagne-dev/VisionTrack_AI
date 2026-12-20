@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ConnectionStatus, WorkspaceTab } from '../types/system';
+import { BrandMark } from './BrandMark';
 import { HealthBadge } from './HealthBadge';
 
 interface HeaderProps {
@@ -52,21 +53,21 @@ export function Header({
         }`
       }
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 lg:px-8 lg:py-6">
         <button
           type="button"
           onClick={() => onSelectTab('home')}
           className="rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <h1 className="text-lg font-semibold tracking-[-0.01em] text-white">
-            VisionTrack<sup className="ml-0.5 text-[10px] font-medium tracking-[0.1em] text-white/70">AI</sup>
+          <h1 className={`text-white ${overlay ? '[filter:drop-shadow(0_1px_10px_rgba(10,30,40,0.35))]' : ''}`}>
+            <BrandMark />
           </h1>
         </button>
 
         <nav
           aria-label="Workspace navigation"
           className={`order-last flex w-full items-center gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border px-2 py-1.5 lg:order-none lg:w-auto ${
-            overlay ? 'border-white/30 bg-black/10 backdrop-blur-sm' : 'border-white/10 bg-white/[0.03]'
+            overlay ? 'glass border-white/50 lg:px-2.5' : 'border-white/10 bg-white/[0.03]'
           }`}
         >
           {NAV_ITEMS.map(({ id, label }) => {
@@ -77,8 +78,14 @@ export function Header({
                 type="button"
                 onClick={() => onSelectTab(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`shrink-0 rounded-full px-4 py-2 text-[11px] font-medium tracking-[0.16em] whitespace-nowrap uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                  isActive ? 'bg-white text-black' : 'text-white/75 hover:text-white'
+                className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white lg:px-5 ${
+                  isActive
+                    ? overlay
+                      ? 'bg-white/90 text-slate shadow-[0_2px_10px_-2px_rgba(0,0,0,0.25)]'
+                      : 'bg-white text-black'
+                    : overlay
+                      ? 'text-white [text-shadow:0_1px_8px_rgba(10,30,40,0.35)] hover:bg-white/15'
+                      : 'text-white/70 hover:text-white'
                 }`}
               >
                 {label}
